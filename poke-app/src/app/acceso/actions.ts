@@ -18,18 +18,34 @@ export async function signIn(_: FormState, formData: FormData): Promise<FormStat
   redirect(safeNext(formData.get("next")));
 }
 
+/** Traduce los errores de Supabase a algo que se pueda arreglar. */
+function explainDbError(error: { code?: string; message?: string } | null) {
+  if (!error) return "";
+  if (error.code === "PGRST205" || error.code === "42P01" || /does not exist|schema cache/i.test(error.message ?? "")) {
+    return " Falta ejecutar el archivo SQL (poke-app/supabase/migrations/0001_base.sql) en Supabase > SQL Editor.";
+  }
+  if (/invalid api key|jwt|unauthorized|permission denied/i.test(error.message ?? "")) {
+    return " Revisa SUPABASE_SERVICE_ROLE_KEY en Vercel (debe ser la clave secreta sb_secret_… o service_role).";
+  }
+  return ` Detalle: ${error.message ?? error.code}`;
+}
+
 async function createMember(username: string, displayName: string, password: string, isAdmin: boolean) {
   const admin = createAdminClient();
-  const { data: taken } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+  const { data: taken, error: tErr } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+  if (tErr) return { error: "No se pudo comprobar el usuario." + explainDbError(tErr) } as const;
   if (taken) return { error: "Ese nombre de usuario ya existe." } as const;
   const { data, error } = await admin.auth.admin.createUser({
     email: usernameToEmail(username), password, email_confirm: true, user_metadata: { username },
   });
-  if (error || !data.user) return { error: "No se pudo crear la cuenta." } as const;
+  if (error || !data.user) {
+    const msg = /already been registered|already exists/i.test(error?.message ?? "") ? " Ese usuario ya existe en Supabase > Authentication > Users: bórralo allí y vuelve a intentarlo." : explainDbError(error);
+    return { error: "No se pudo crear la cuenta." + msg } as const;
+  }
   const { error: pErr } = await admin.from("profiles").insert({ id: data.user.id, username, display_name: displayName, is_admin: isAdmin });
   if (pErr) {
     await admin.auth.admin.deleteUser(data.user.id);
-    return { error: "No se pudo crear el perfil." } as const;
+    return { error: "No se pudo crear el perfil." + explainDbError(pErr) } as const;
   }
   return { userId: data.user.id } as const;
 }
@@ -80,7 +96,8 @@ export async function setupAdmin(_: FormState, formData: FormData): Promise<Form
   if (!setupCode || f.code !== setupCode.toUpperCase()) return { error: "El código de administrador no es correcto." };
   if (f.error) return { error: f.error };
   const admin = createAdminClient();
-  const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("is_admin", true);
+  const { count, error: cErr } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("is_admin", true);
+  if (cErr) return { error: "No se pudo leer la base de datos." + explainDbError(cErr) };
   if ((count ?? 0) > 0) return { error: "Ya existe un administrador. Entra con tu cuenta." };
   const created = await createMember(f.username, f.displayName, f.password, true);
   if ("error" in created) return { error: created.error };
