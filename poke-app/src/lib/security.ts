@@ -96,3 +96,27 @@ export const sessionCookieOptions = (maxAge: number) => ({
   path: "/",
   maxAge,
 });
+
+// Vista de administrador: cookie firmada de 8 horas que solo sirve para VER la web
+// (por ejemplo, en mantenimiento). Las acciones de admin siguen pidiendo la contraseña.
+export const ADMIN_VIEW_COOKIE = "pk_admin_view";
+export const ADMIN_VIEW_HOURS = 8;
+const adminFingerprint = () => createHmac("sha256", memberSecret()).update(`adminpw:${process.env.ADMIN_PASSWORD ?? ""}`).digest("base64url").slice(0, 12);
+
+export function createAdminViewToken(): { token: string; maxAge: number } {
+  const maxAge = ADMIN_VIEW_HOURS * 3600;
+  const data = b64url(JSON.stringify({ a: adminFingerprint(), e: Math.floor(Date.now() / 1000) + maxAge }));
+  return { token: `${data}.${sign(`admin.${data}`)}`, maxAge };
+}
+
+export function readAdminViewToken(token: string | undefined | null): boolean {
+  if (!token || !token.includes(".") || !process.env.ADMIN_PASSWORD) return false;
+  const [data, sig] = token.split(".");
+  try {
+    if (!safeEqual(sig, sign(`admin.${data}`))) return false;
+    const p = JSON.parse(Buffer.from(data, "base64url").toString()) as { a: string; e: number };
+    return p.e > Date.now() / 1000 && safeEqual(p.a, adminFingerprint());
+  } catch {
+    return false;
+  }
+}

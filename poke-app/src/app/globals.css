@@ -175,3 +175,7 @@ table.data th { color: var(--muted); font-weight: 600; font-size: .85rem; }
   .container { padding: 20px 14px 50px; }
   h1 { font-size: 1.7rem; }
 }
+
+/* Barra del administrador cuando la web está cerrada */
+.admin-bar { background: linear-gradient(90deg, #7a1d27, #b3303f); color: #fff; text-align: center; padding: 8px 14px; font-size: .9rem; font-weight: 600; }
+.admin-bar a { text-decoration: underline; margin-left: 6px; }

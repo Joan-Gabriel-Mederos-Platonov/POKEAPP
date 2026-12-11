@@ -15,7 +15,7 @@ const NAV = [
   { href: "/tipos", label: "Tabla de tipos" },
 ];
 
-export default function Header({ profile }: { profile: Profile }) {
+export default function Header({ profile }: { profile: Profile | null }) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [fullscreen, setFullscreen] = useState(false);
@@ -59,11 +59,15 @@ export default function Header({ profile }: { profile: Profile }) {
           <button className="icon-btn" onClick={toggleTheme} title={theme === "dark" ? "Modo claro" : "Modo oscuro"} aria-label="Cambiar tema">
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
-          <button className={`icon-btn ${profileOpen ? "active" : ""}`} onClick={() => setProfileOpen(true)} title="Tu cuenta" aria-label="Tu cuenta"><UserIcon /></button>
+          {profile ? (
+            <button className={`icon-btn ${profileOpen ? "active" : ""}`} onClick={() => setProfileOpen(true)} title="Tu cuenta" aria-label="Tu cuenta"><UserIcon /></button>
+          ) : (
+            <Link className="icon-btn" href="/acceso" title="Entrar" aria-label="Entrar"><UserIcon /></Link>
+          )}
           <button className={`icon-btn ${fullscreen ? "active" : ""}`} onClick={toggleFullscreen} title="Pantalla completa" aria-label="Pantalla completa"><FullscreenIcon /></button>
         </div>
       </div>
-      {profileOpen && <ProfileModal profile={profile} onClose={() => setProfileOpen(false)} />}
+      {profile && profileOpen && <ProfileModal profile={profile} onClose={() => setProfileOpen(false)} />}
     </header>
   );
 }
