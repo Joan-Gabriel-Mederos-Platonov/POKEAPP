@@ -1,0 +1,44 @@
+"use client";
+import { useId, useMemo, useState } from "react";
+import index from "@/data/pokedex-index.json";
+import type { PokemonIndexEntry } from "@/lib/pokemon";
+import { spriteUrl } from "@/lib/pokemon";
+
+const ALL = index as PokemonIndexEntry[];
+const BY_ID = new Map(ALL.map((p) => [p.id, p]));
+const BY_NAME = new Map(ALL.map((p) => [p.name.toLowerCase(), p]));
+
+export const pokemonName = (id: number | null | undefined) => (id ? BY_ID.get(id)?.name ?? "" : "");
+
+/** Buscador de Pokémon con autocompletado (nombre en español). */
+export default function PokemonPicker({ value, onChange, placeholder = "Escribe un Pokémon…", includeForms = true }: {
+  value: number | null; onChange: (id: number | null) => void; placeholder?: string; includeForms?: boolean;
+}) {
+  const listId = useId();
+  const [text, setText] = useState(pokemonName(value));
+  const options = useMemo(() => (includeForms ? ALL : ALL.filter((p) => !p.form)), [includeForms]);
+
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      {value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={spriteUrl(value)} alt="" width={40} height={40} style={{ imageRendering: "pixelated", flex: "none" }} />
+      ) : null}
+      <input
+        className="input"
+        list={listId}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setText(e.target.value);
+          const match = BY_NAME.get(e.target.value.trim().toLowerCase());
+          if (match) onChange(match.id);
+          else if (!e.target.value.trim()) onChange(null);
+        }}
+      />
+      <datalist id={listId}>
+        {options.map((p) => <option key={p.id} value={p.name} />)}
+      </datalist>
+    </div>
+  );
+}

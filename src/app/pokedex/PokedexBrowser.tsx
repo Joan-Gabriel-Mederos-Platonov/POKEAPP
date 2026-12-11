@@ -1,0 +1,101 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import index from "@/data/pokedex-index.json";
+import { GENERATIONS, TYPES, padDex, spriteUrl, artworkUrl, type PokemonIndexEntry, type TypeId } from "@/lib/pokemon";
+import TypeBadge from "@/components/TypeBadge";
+
+const ALL = index as PokemonIndexEntry[];
+const PAGE = 120;
+type Sort = "dex" | "name" | "bst";
+
+const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+export default function PokedexBrowser() {
+  const [query, setQuery] = useState("");
+  const [gens, setGens] = useState<number[]>([]);
+  const [types, setTypes] = useState<TypeId[]>([]);
+  const [forms, setForms] = useState(false);
+  const [special, setSpecial] = useState<"" | "legendary" | "mythical">("");
+  const [sort, setSort] = useState<Sort>("dex");
+  const [limit, setLimit] = useState(PAGE);
+
+  const results = useMemo(() => {
+    const q = normalize(query.trim());
+    const list = ALL.filter((p) => {
+      if (!forms && p.form) return false;
+      if (gens.length && !gens.includes(p.gen)) return false;
+      if (types.length && !types.every((t) => p.types.includes(t))) return false;
+      if (special && !p[special]) return false;
+      if (q) {
+        if (/^\d+$/.test(q)) return String(p.dex).startsWith(q.replace(/^0+/, "")) || p.dex === Number(q);
+        return normalize(p.name).includes(q) || p.slug.includes(q);
+      }
+      return true;
+    });
+    if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    if (sort === "bst") list.sort((a, b) => b.bst - a.bst);
+    return list;
+  }, [query, gens, types, forms, special, sort]);
+
+  const toggle = <T,>(arr: T[], v: T, max = Infinity) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v].slice(-max));
+  const reset = () => { setQuery(""); setGens([]); setTypes([]); setSpecial(""); setLimit(PAGE); };
+
+  return (
+    <div>
+      <div className="panel panel-pad" style={{ marginBottom: 18 }}>
+        <div className="row" style={{ alignItems: "center", marginBottom: 14 }}>
+          <input className="input" style={{ flex: 3 }} placeholder="Buscar por nombre o número…" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
+          <select className="input" style={{ flex: 1 }} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="dex">Orden: número</option>
+            <option value="name">Orden: nombre</option>
+            <option value="bst">Orden: estadísticas totales</option>
+          </select>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          {GENERATIONS.map((g) => (
+            <button key={g.gen} className={`chip ${gens.includes(g.gen) ? "active" : ""}`} onClick={() => { setGens(toggle(gens, g.gen)); setLimit(PAGE); }} title={g.label}>
+              Gen {g.gen} · {g.name}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+          {TYPES.map((t) => (
+            <button key={t.id} onClick={() => { setTypes(toggle(types, t.id, 2)); setLimit(PAGE); }}
+              style={{ border: "none", background: "none", padding: 0, cursor: "pointer", opacity: types.length && !types.includes(t.id) ? 0.35 : 1, outline: types.includes(t.id) ? "2px solid var(--teal)" : "none", borderRadius: 4 }}>
+              <TypeBadge type={t.id} small />
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button className={`chip ${forms ? "active" : ""}`} onClick={() => setForms(!forms)}>Incluir formas y megas</button>
+          <button className={`chip ${special === "legendary" ? "active" : ""}`} onClick={() => setSpecial(special === "legendary" ? "" : "legendary")}>Legendarios</button>
+          <button className={`chip ${special === "mythical" ? "active" : ""}`} onClick={() => setSpecial(special === "mythical" ? "" : "mythical")}>Singulares</button>
+          <span className="muted small" style={{ marginLeft: "auto" }}>{results.length} resultados</span>
+          <button className="btn-link small" onClick={reset}>Limpiar filtros</button>
+        </div>
+      </div>
+
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+        {results.slice(0, limit).map((p) => (
+          <Link key={p.id} href={`/pokedex/${p.id}`} className="card" style={{ padding: 12, textAlign: "center" }}>
+            <div className="muted small">{padDex(p.dex)}</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={spriteUrl(p.id)} alt="" width={96} height={96} loading="lazy" style={{ imageRendering: "pixelated" }}
+              onError={(e) => { const img = e.currentTarget; if (!img.dataset.fallback) { img.dataset.fallback = "1"; img.src = artworkUrl(p.id); img.style.imageRendering = "auto"; } }} />
+            <div style={{ fontWeight: 700, fontSize: ".92rem", minHeight: 22 }}>{p.name}</div>
+            <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 6, flexWrap: "wrap" }}>
+              {p.types.map((t) => <TypeBadge key={t} type={t} small />)}
+            </div>
+          </Link>
+        ))}
+      </div>
+      {results.length > limit && (
+        <div style={{ textAlign: "center", marginTop: 22 }}>
+          <button className="btn" onClick={() => setLimit(limit + PAGE)}>Cargar más ({results.length - limit} restantes)</button>
+        </div>
+      )}
+      {results.length === 0 && <p className="muted" style={{ textAlign: "center" }}>No hay Pokémon con esos filtros.</p>}
+    </div>
+  );
+}
