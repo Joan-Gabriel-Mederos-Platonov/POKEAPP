@@ -4,9 +4,9 @@ import { EFFICACY, TYPES, TYPE_COLOR, TYPE_NAME, defensiveProfile, formatMultipl
 import TypeBadge from "@/components/TypeBadge";
 
 const CELL: Record<string, { bg: string; fg: string }> = {
-  "2": { bg: "#2f9e5b", fg: "#fff" },
-  "0.5": { bg: "#b8434d", fg: "#fff" },
-  "0": { bg: "#11151c", fg: "#9aa3b1" },
+  "2": { bg: "#2fb57a", fg: "#fff" },
+  "0.5": { bg: "#d6334a", fg: "#fff" },
+  "0": { bg: "#06050b", fg: "#9b96ad" },
 };
 
 const LEGEND = [
@@ -41,7 +41,7 @@ export default function TypeChart() {
               <th className="small muted" style={{ textAlign: "right", paddingRight: 6, fontWeight: 500 }}>Ataque ↓ / Defensa →</th>
               {TYPES.map((d) => (
                 <th key={d.id} title={d.name} style={{ padding: 0 }}>
-                  <div style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", background: TYPE_COLOR[d.id], color: "#fff", fontSize: ".7rem", fontWeight: 700, padding: "6px 2px", borderRadius: 3, opacity: hover.d && hover.d !== d.id ? 0.45 : 1, textShadow: "0 1px 1px rgba(0,0,0,.4)" }}>
+                  <div style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", background: TYPE_COLOR[d.id], color: "#fff", fontSize: ".7rem", fontWeight: 700, padding: "6px 2px", borderRadius: 6, opacity: hover.d && hover.d !== d.id ? 0.45 : 1, textShadow: "0 1px 1px rgba(0,0,0,.4)" }}>
                     {d.name.toUpperCase()}
                   </div>
                 </th>
@@ -59,9 +59,9 @@ export default function TypeChart() {
                   return (
                     <td key={d.id} onMouseEnter={() => setHover({ a: a.id, d: d.id })}
                       title={`${TYPE_NAME[a.id]} contra ${TYPE_NAME[d.id]}: ×${formatMultiplier(m)}`}
-                      style={{ width: 32, height: 28, textAlign: "center", fontWeight: 700, fontSize: ".85rem", borderRadius: 3, cursor: "default",
+                      style={{ width: 32, height: 28, textAlign: "center", fontWeight: 700, fontSize: ".85rem", borderRadius: 6, cursor: "default", fontFamily: "var(--font-mono)",
                         background: style?.bg ?? "var(--panel-2)", color: style?.fg ?? "var(--muted)", opacity: dim ? 0.35 : 1,
-                        outline: hover.a === a.id && hover.d === d.id ? "2px solid var(--gold)" : "none" }}>
+                        outline: hover.a === a.id && hover.d === d.id ? "2px solid var(--yellow)" : "none" }}>
                       {m === 1 ? "" : formatMultiplier(m)}
                     </td>
                   );
@@ -78,7 +78,7 @@ export default function TypeChart() {
           <p className="muted small" style={{ marginTop: 0 }}>Elige uno o dos tipos para ver qué le afecta a un Pokémon así.</p>
           <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 14 }}>
             {TYPES.map((t) => (
-              <button key={t.id} onClick={() => toggleDef(t.id)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", borderRadius: 4, opacity: defenders.includes(t.id) ? 1 : 0.35, outline: defenders.includes(t.id) ? "2px solid var(--teal)" : "none" }}>
+              <button key={t.id} onClick={() => toggleDef(t.id)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", borderRadius: 999, outlineOffset: 2, opacity: defenders.includes(t.id) ? 1 : 0.35, outline: defenders.includes(t.id) ? "2px solid var(--teal)" : "none" }}>
                 <TypeBadge type={t.id} small />
               </button>
             ))}
@@ -86,7 +86,7 @@ export default function TypeChart() {
           {defenders.length === 0 ? <p className="muted small">Elige al menos un tipo.</p> : (
             (["4", "2", "0.5", "0.25", "0"] as const).map((k) => (
               <div key={k} style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
-                <b style={{ width: 44, color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--teal)" }}>×{formatMultiplier(Number(k))}</b>
+                <b style={{ width: 44, color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--ok)" }}>×{formatMultiplier(Number(k))}</b>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                   {profile[k].length ? profile[k].map((t) => <TypeBadge key={t} type={t} small />) : <span className="muted small">Ninguno</span>}
                 </div>

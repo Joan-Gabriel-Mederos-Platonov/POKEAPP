@@ -128,7 +128,7 @@ export default function AdminPanel() {
                     <td className="muted">{m.username}</td>
                     <td className="small">
                       {m.locked ? <span style={{ color: "var(--danger)" }}>Bloqueada 10 min</span>
-                        : m.has_password ? <span style={{ color: "var(--teal)" }}>Con contraseña</span>
+                        : m.has_password ? <span style={{ color: "var(--ok)" }}>Con contraseña</span>
                         : <span className="muted">Sin contraseña</span>}
                       {m.code_pending && m.code_expires && <div className="muted">Código hasta {fmt(m.code_expires)}</div>}
                     </td>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import index from "@/data/pokedex-index.json";
-import { GENERATIONS, TYPES, padDex, spriteUrl, artworkUrl, type PokemonIndexEntry, type TypeId } from "@/lib/pokemon";
+import { GENERATIONS, TYPES, TYPE_COLOR, padDex, spriteUrl, artworkUrl, type PokemonIndexEntry, type TypeId } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
 
 const ALL = index as PokemonIndexEntry[];
@@ -62,7 +62,7 @@ export default function PokedexBrowser() {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
           {TYPES.map((t) => (
             <button key={t.id} onClick={() => { setTypes(toggle(types, t.id, 2)); setLimit(PAGE); }}
-              style={{ border: "none", background: "none", padding: 0, cursor: "pointer", opacity: types.length && !types.includes(t.id) ? 0.35 : 1, outline: types.includes(t.id) ? "2px solid var(--teal)" : "none", borderRadius: 4 }}>
+              style={{ border: "none", background: "none", padding: 0, cursor: "pointer", opacity: types.length && !types.includes(t.id) ? 0.35 : 1, outline: types.includes(t.id) ? "2px solid var(--yellow)" : "none", outlineOffset: 2, borderRadius: 999 }}>
               <TypeBadge type={t.id} small />
             </button>
           ))}
@@ -76,14 +76,15 @@ export default function PokedexBrowser() {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(148px, 1fr))" }}>
         {results.slice(0, limit).map((p) => (
-          <Link key={p.id} href={`/pokedex/${p.id}`} className="card" style={{ padding: 12, textAlign: "center" }}>
-            <div className="muted small">{padDex(p.dex)}</div>
+          <Link key={p.id} href={`/pokedex/${p.id}`} className="card poke-card"
+            style={{ "--t1": TYPE_COLOR[p.types[0]], "--t2": TYPE_COLOR[p.types[1] ?? p.types[0]] } as React.CSSProperties}>
+            <div className="dex">{padDex(p.dex)}</div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={spriteUrl(p.id)} alt="" width={96} height={96} loading="lazy" style={{ imageRendering: "pixelated" }}
               onError={(e) => { const img = e.currentTarget; if (!img.dataset.fallback) { img.dataset.fallback = "1"; img.src = artworkUrl(p.id); img.style.imageRendering = "auto"; } }} />
-            <div style={{ fontWeight: 700, fontSize: ".92rem", minHeight: 22 }}>{p.name}</div>
+            <div className="name">{p.name}</div>
             <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 6, flexWrap: "wrap" }}>
               {p.types.map((t) => <TypeBadge key={t} type={t} small />)}
             </div>
