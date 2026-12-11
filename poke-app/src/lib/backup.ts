@@ -3,7 +3,7 @@
 // Se guardan las 4 últimas. Se recorren de la tabla más pequeña a la más grande.
 import "server-only";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { db, fetchAll } from "./supabase";
+import { db, fetchAll, isMissingTable } from "./supabase";
 import { setMeta } from "./meta";
 
 export const BACKUP_BUCKET = "copias";
@@ -15,7 +15,13 @@ const TABLES: [string, string, string][] = [
   ["site_flags", "key", "key"],
   ["meta", "key", "key"],
   ["members", "created_at", "id"],
+  ["nuz_rooms", "created_at", "id"],
+  ["nuz_players", "joined_at", "room_id,member_id"],
+  ["nuz_mons", "created_at", "id"],
+  ["nuz_events", "id", "id"],
 ];
+// Tablas que pueden no existir todavía si aún no se ha ejecutado su SQL: se saltan sin error.
+const OPTIONAL = new Set(["nuz_rooms", "nuz_players", "nuz_mons", "nuz_events"]);
 
 export type BackupFile = { name: string; created_at: string; bytes: number };
 export type BackupData = { app: "poke-kbt"; version: 1; created_at: string; tables: Record<string, Record<string, unknown>[]> };
@@ -39,7 +45,13 @@ async function ensureBucket() {
 export async function collect(): Promise<BackupData> {
   const tables: BackupData["tables"] = {};
   for (const [name, order] of TABLES) {
-    let rows = await fetchAll<Record<string, unknown>>(name, "*", order);
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await fetchAll<Record<string, unknown>>(name, "*", order);
+    } catch (e) {
+      if (OPTIONAL.has(name) && isMissingTable(e as { code?: string })) continue;
+      throw e;
+    }
     if (name === "site_flags") rows = rows.filter((r) => !String(r.key).startsWith("admfail:"));
     tables[name] = rows;
   }

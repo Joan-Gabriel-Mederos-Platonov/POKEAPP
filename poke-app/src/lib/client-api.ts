@@ -25,3 +25,12 @@ export async function adminApi(action: string, data: Record<string, unknown> = {
     return { ok: false, error: "No hay conexión. Inténtalo de nuevo.", status: 0 };
   }
 }
+
+export async function nuzApi<T = Record<string, unknown>>(action: string, data: Record<string, unknown> = {}): Promise<ApiResult & Partial<T>> {
+  try {
+    const res = await fetch("/api/nuzlocke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    return (await res.json()) as ApiResult & Partial<T>;
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
+  }
+}
