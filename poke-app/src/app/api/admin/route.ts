@@ -7,6 +7,9 @@ import { ok, fail, readJson, serverError } from "@/lib/api";
 import { ADMIN_VIEW_COOKIE, CODE_DAYS, createAdminViewToken, hashCode, newCode, sessionCookieOptions } from "@/lib/security";
 import { getFlags, setFlag } from "@/lib/flags";
 import { removeLarge } from "@/lib/avatar";
+import { getMeta, setMeta } from "@/lib/meta";
+import { getHealth } from "@/lib/health";
+import { problems, runAlerts, sendDiscord } from "@/lib/alerts";
 import { KEEP, isSafeBackupName, listBackups, makeBackup, readBackup, restoreBackup } from "@/lib/backup";
 import { TAG_COLORS, USERNAME_RE, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 
@@ -87,13 +90,32 @@ export async function POST(req: Request) {
       return ok({ code, message: `Miembro creado. Pásale a ${username} este código (vale ${CODE_DAYS} días, un solo uso).` });
     }
 
+    // ── Salud y avisos ──
+    if (action === "health") {
+      const health = await getHealth();
+      return ok({ health, problems: problems(health) });
+    }
+
+    if (action === "test_alert") {
+      if (!process.env.DISCORD_WEBHOOK_URL) return fail("Falta DISCORD_WEBHOOK_URL en Vercel.");
+      const sent = await sendDiscord("✅ **Poke KBT**: aviso de prueba desde el panel. Si lees esto, los avisos funcionan.");
+      return sent ? ok({ message: "Aviso de prueba enviado a Discord." }) : fail("Discord no aceptó el aviso. Revisa la URL del webhook.");
+    }
+
+    if (action === "run_alerts") {
+      const r = await runAlerts();
+      return ok({ message: r.lines ? (r.sent ? `Revisión hecha: ${r.lines} aviso(s) enviados a Discord.` : "Revisión hecha, pero no se pudo avisar por Discord.") : "Revisión hecha: nada nuevo que avisar." });
+    }
+
+    if (action === "clear_error") {
+      await setMeta("last_error", null);
+      return ok({ message: "Último error borrado." });
+    }
+
     // ── Copias de seguridad ──
     if (action === "backups") {
-      const [files, last] = await Promise.all([
-        listBackups(),
-        db().from("meta").select("value").eq("key", "last_backup").maybeSingle(),
-      ]);
-      return ok({ files, last: last.data?.value ?? null, keep: KEEP, cron: Boolean(process.env.CRON_SECRET) });
+      const [files, last] = await Promise.all([listBackups(), getMeta("last_backup")]);
+      return ok({ files, last, keep: KEEP, cron: Boolean(process.env.CRON_SECRET) });
     }
 
     if (action === "backup_now") {
@@ -168,6 +190,6 @@ export async function POST(req: Request) {
 
     return fail("Acción no válida.");
   } catch (e) {
-    return serverError(e);
+    return serverError(e, "panel de admin");
   }
 }

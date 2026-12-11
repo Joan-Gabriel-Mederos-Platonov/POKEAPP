@@ -169,6 +169,30 @@ code, .mono { font-family: var(--font-mono), ui-monospace, monospace; }
 .nav span.soon { opacity: .45; cursor: default; }
 .header-actions { display: flex; gap: 8px; }
 
+/* Menú "Más" */
+.more { position: relative; flex: none; }
+.more-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; transition: border-color .15s, color .15s;
+}
+.more-btn:hover, .more-btn.open { border-color: var(--border-strong); color: var(--red-1); }
+.more-btn span { font-size: .7rem; transition: transform .15s; }
+.more-btn.open span { transform: rotate(180deg); }
+.more-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; padding: 6px; z-index: 60;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .6);
+  animation: pop .15s ease-out;
+}
+.more-menu hr { border: 0; height: 1px; background: var(--border); margin: 6px 4px; }
+.more-item {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px;
+  border: none; background: none; color: var(--text); font: inherit; font-size: .92rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+a.more-item:hover, button.more-item:hover { background: var(--panel-2); color: var(--red-1); }
+.more-item.soon { color: var(--muted); cursor: default; font-weight: 500; }
+.more-nav { display: none; }
+.more-item small { font-family: var(--font-mono); font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); opacity: .7; }
+
 /* Pestañas */
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-bottom: 18px; padding: 4px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); }
 .tab { padding: 9px 6px; border-radius: 9px; border: none; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
@@ -279,6 +303,11 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
 @media (max-width: 760px) {
   .brand-text { display: none; }
   .header-inner { gap: 10px; padding: 10px 12px; }
+  .more-btn { padding: 7px 11px; }
+  .nav { display: none; }
+  .header-inner > .more { margin-left: auto; }
+  .more-nav { display: block; }
+  .more-menu { position: fixed; left: 12px; right: 12px; top: 60px; max-height: calc(100vh - 80px); overflow-y: auto; }
   .container { padding: 22px 14px 56px; }
   h1 { font-size: 1.8rem; }
   .hero { padding: 26px 20px; }

@@ -11,7 +11,7 @@ type MemberRow = {
   id: string; username: string; display_name: string; created_at: string; tag_text: string | null; tag_color: string | null;
   has_password: boolean; code_pending: boolean; code_expires: string | null; locked: boolean;
 };
-type Tab = "estado" | "miembros" | "copias";
+type Tab = "estado" | "miembros" | "copias" | "salud";
 const fmt = (d: string) => new Date(d).toLocaleString("es", { dateStyle: "short", timeStyle: "short" });
 
 export default function AdminPanel() {
@@ -75,6 +75,7 @@ export default function AdminPanel() {
         <button className={tab === "estado" ? "active" : ""} onClick={() => setTab("estado")}>Estado</button>
         <button className={tab === "miembros" ? "active" : ""} onClick={() => setTab("miembros")}>Miembros</button>
         <button className={tab === "copias" ? "active" : ""} onClick={() => setTab("copias")}>Copias</button>
+        <button className={tab === "salud" ? "active" : ""} onClick={() => setTab("salud")}>Salud</button>
       </div>
 
       {result && <p className={result.ok ? "success" : "error"} role="status">{result.ok ? result.message : result.error}</p>}
@@ -117,6 +118,7 @@ export default function AdminPanel() {
       )}
 
       {tab === "copias" && <Backups busy={busy} run={run} />}
+      {tab === "salud" && <HealthTab busy={busy} run={run} />}
 
       {tab === "miembros" && (
         <div className="grid">
@@ -255,7 +257,7 @@ function Backups({ busy, run }: { busy: boolean; run: (a: string, d: Record<stri
         </p>
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", marginBottom: 16 }}>
           <div className="card stat-tile"><b>{info ? info.files.length : "…"}</b><span className="muted small">Copias guardadas</span></div>
-          <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{info?.last ? fmt(info.last.created_at) : "Nunca"}</b><span className="muted small">Última copia</span></div>
+          <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{info?.last?.created_at ? fmt(info.last.created_at) : info?.files[0]?.created_at ? fmt(info.files[0].created_at) : "Nunca"}</b><span className="muted small">Última copia</span></div>
           <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{info ? (info.cron ? "Lista" : "Falta CRON_SECRET") : "…"}</b><span className="muted small">Copia automática</span></div>
         </div>
         <button className="btn btn-gold" disabled={busy} onClick={async () => { await run("backup_now", {}); load(); }}>{busy ? "Haciendo copia…" : "Hacer copia ahora"}</button>
@@ -295,6 +297,102 @@ function Backups({ busy, run }: { busy: boolean; run: (a: string, d: Record<stri
           Restaurar desde un archivo…
           <input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) restoreFile(f); }} />
         </label>
+      </section>
+    </div>
+  );
+}
+
+type Health = {
+  rows: Record<string, number | null>;
+  db: { bytes: number | null; limit: number };
+  storage: { bytes: number | null; limit: number };
+  sqlMissing: boolean;
+  lastError: { at: string; where: string; message: string; count: number } | null;
+  lastBackup: { created_at: string } | null;
+  backupAgeDays: number | null;
+  env: Record<string, boolean>;
+  checkedAt: string;
+};
+const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`;
+
+function Meter({ label, bytes, limit }: { label: string; bytes: number | null; limit: number }) {
+  const pct = bytes === null ? 0 : Math.min(100, (bytes / limit) * 100);
+  const color = pct > 80 ? "var(--danger)" : pct > 60 ? "var(--yellow)" : "var(--ok)";
+  return (
+    <div className="card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <span className="muted small">{label}</span>
+        <b className="mono">{bytes === null ? "—" : `${mb(bytes)} / ${mb(limit)}`}</b>
+      </div>
+      <div className="bar" style={{ marginTop: 10 }}><div style={{ width: `${Math.max(pct, bytes ? 1 : 0)}%`, background: color }} /></div>
+      <div className="muted small" style={{ marginTop: 6 }}>{bytes === null ? "Falta el SQL de salud" : `${pct.toFixed(1)} % del plan gratis`}</div>
+    </div>
+  );
+}
+
+function HealthTab({ busy, run }: { busy: boolean; run: (a: string, d: Record<string, unknown>) => Promise<ApiResult> }) {
+  const [h, setH] = useState<Health | null>(null);
+  const [probs, setProbs] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await adminApi("health");
+    if (r.ok) { setH(r.health as Health); setProbs(r.problems as Record<string, string>); setError(""); } else setError(r.error ?? "Error del servidor.");
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (!h) return <p className="muted">{error || "Cargando…"}</p>;
+  const list = Object.values(probs);
+
+  return (
+    <div className="grid">
+      <section className="panel panel-pad" style={{ borderColor: list.length ? "var(--danger)" : undefined }}>
+        <h3 className="section-title">{list.length ? `Hay ${list.length} cosa(s) que mirar` : "Todo en orden"}</h3>
+        {list.length ? (
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{list.map((t) => <li key={t} className="small">{t.replaceAll("`", "")}</li>)}</ul>
+        ) : (
+          <p className="muted small" style={{ margin: 0 }}>No hay errores recientes, la base de datos tiene sitio de sobra y las copias están al día.</p>
+        )}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+          <button className="btn" onClick={load}>Actualizar</button>
+          <button className="btn" disabled={busy || !h.env.DISCORD_WEBHOOK_URL} onClick={() => run("test_alert", {})}>Enviar aviso de prueba</button>
+          <button className="btn" disabled={busy || !h.env.DISCORD_WEBHOOK_URL} onClick={async () => { await run("run_alerts", {}); load(); }}>Revisar y avisar ahora</button>
+        </div>
+        <p className="muted small" style={{ marginBottom: 0 }}>Comprobado el {fmt(h.checkedAt)}.{!h.env.DISCORD_WEBHOOK_URL && " Los avisos a Discord están apagados: falta DISCORD_WEBHOOK_URL (opcional)."}</p>
+      </section>
+
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+        <Meter label="Base de datos" bytes={h.db.bytes} limit={h.db.limit} />
+        <Meter label="Storage (fotos y copias)" bytes={h.storage.bytes} limit={h.storage.limit} />
+      </div>
+
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
+        <div className="card stat-tile"><b>{h.rows.members ?? "—"}</b><span className="muted small">Filas en members</span></div>
+        <div className="card stat-tile"><b>{h.rows.site_flags ?? "—"}</b><span className="muted small">Filas en site_flags</span></div>
+        <div className="card stat-tile"><b>{h.rows.meta ?? "—"}</b><span className="muted small">Filas en meta</span></div>
+        <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{h.lastBackup ? fmt(h.lastBackup.created_at) : "Nunca"}</b><span className="muted small">Última copia{h.backupAgeDays !== null ? ` (hace ${Math.floor(h.backupAgeDays)} d)` : ""}</span></div>
+      </div>
+
+      <section className="panel panel-pad">
+        <h3 className="section-title">Último error del servidor</h3>
+        {h.lastError ? (
+          <>
+            <p style={{ margin: "0 0 6px" }}><b>{h.lastError.where}</b> · <span className="muted small">{fmt(h.lastError.at)}{h.lastError.count > 1 ? ` · se repitió ${h.lastError.count} veces` : ""}</span></p>
+            <code className="small" style={{ display: "block", padding: 12, borderRadius: 10, background: "var(--input)", border: "1px solid var(--border)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{h.lastError.message}</code>
+            <button className="btn-link small" style={{ marginTop: 10 }} disabled={busy} onClick={async () => { await run("clear_error", {}); load(); }}>Borrar</button>
+          </>
+        ) : <p className="muted small" style={{ margin: 0 }}>Ninguno registrado.</p>}
+      </section>
+
+      <section className="panel panel-pad">
+        <h3 className="section-title">Variables en Vercel</h3>
+        <p className="muted small" style={{ marginTop: 0 }}>Solo se comprueba si existen; los valores nunca salen del servidor.</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {Object.entries(h.env).map(([k, v]) => (
+            <span key={k} className="pill mono" style={{ color: v ? "var(--ok)" : "var(--muted)", borderColor: v ? "color-mix(in srgb, var(--ok) 45%, transparent)" : undefined }}>{v ? "✓" : "○"} {k}</span>
+          ))}
+        </div>
+        <p className="muted small" style={{ marginBottom: 0 }}>DISCORD_WEBHOOK_URL y APP_TZ son opcionales.</p>
       </section>
     </div>
   );
