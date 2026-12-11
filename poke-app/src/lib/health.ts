@@ -10,6 +10,7 @@ export const WARN_AT = 0.8;                      // avisar al 80 %
 export const BACKUP_MAX_DAYS = 8;                // la copia es semanal: avisar si pasa de 8 días
 
 export type LastError = { at: string; where: string; message: string; count: number };
+type CronRun = { at: string; ok: boolean; ms: number; summary: string };
 type LastBackup = { name: string; created_at: string; rows: number; bytes: number };
 
 /** Guarda el último error del servidor (sin datos privados: solo el sitio y un mensaje corto). */
@@ -39,10 +40,11 @@ async function count(table: string): Promise<number | null> {
 export const ENV_NAMES = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ADMIN_PASSWORD", "MEMBER_SECRET", "CRON_SECRET", "DISCORD_WEBHOOK_URL", "APP_TZ"] as const;
 
 export async function getHealth() {
-  const [members, flags, meta, dbSize, storageSize, lastError, lastBackup] = await Promise.all([
+  const [members, flags, meta, dbSize, storageSize, lastError, lastBackup, cronCopia, cronAvisos] = await Promise.all([
     count("members"), count("site_flags"), count("meta"),
     rpcNumber("pk_db_size"), rpcNumber("pk_storage_size"),
     getMeta<LastError>("last_error"), getMeta<LastBackup>("last_backup"),
+    getMeta<CronRun>("cron:copia"), getMeta<CronRun>("cron:avisos"),
   ]);
   const backupAgeDays = lastBackup ? (Date.now() - new Date(lastBackup.created_at).getTime()) / 86_400_000 : null;
   return {
@@ -53,6 +55,7 @@ export async function getHealth() {
     lastError,
     lastBackup,
     backupAgeDays,
+    crons: { copia: cronCopia, avisos: cronAvisos },
     env: Object.fromEntries(ENV_NAMES.map((n) => [n, Boolean(process.env[n])])) as Record<(typeof ENV_NAMES)[number], boolean>,
     checkedAt: new Date().toISOString(),
   };
