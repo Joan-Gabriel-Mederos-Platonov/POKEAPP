@@ -23,6 +23,7 @@ La web no usa Supabase Auth ni la clave pública: solo el servidor habla con la 
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de Supabase |
 | `ADMIN_PASSWORD` | Tu contraseña de administrador |
 | `MEMBER_SECRET` | Un texto aleatorio de 40 caracteres (genéralo en [1password.com/password-generator](https://1password.com/password-generator)) |
+| `CRON_SECRET` | Otro texto aleatorio de 40 caracteres, distinto, para las copias automáticas |
 
 3. Despliega.
 
@@ -54,3 +55,9 @@ npm run data -- /tmp/pokeapi/data/v2/csv
 Las imágenes se cargan desde el repositorio público [PokeAPI/sprites](https://github.com/PokeAPI/sprites).
 
 Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company. Este es un proyecto de fans sin ánimo de lucro.
+
+## Copias de seguridad
+
+- Panel `/admin` → pestaña **Copias**: hacer copia ahora, descargar, restaurar.
+- Copia automática semanal con [cron-job.org](https://cron-job.org) (gratis): un job a `https://TU-WEB.vercel.app/api/cron/copia` con la cabecera `Authorization: Bearer <CRON_SECRET>`, los lunes a las 04:00.
+- Se guardan en el cajón privado `copias` de Supabase Storage. Se quedan las 4 últimas.

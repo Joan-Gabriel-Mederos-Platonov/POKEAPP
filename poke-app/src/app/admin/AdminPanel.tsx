@@ -11,7 +11,7 @@ type MemberRow = {
   id: string; username: string; display_name: string; created_at: string; tag_text: string | null; tag_color: string | null;
   has_password: boolean; code_pending: boolean; code_expires: string | null; locked: boolean;
 };
-type Tab = "estado" | "miembros";
+type Tab = "estado" | "miembros" | "copias";
 const fmt = (d: string) => new Date(d).toLocaleString("es", { dateStyle: "short", timeStyle: "short" });
 
 export default function AdminPanel() {
@@ -74,6 +74,7 @@ export default function AdminPanel() {
       <div className="tabbar">
         <button className={tab === "estado" ? "active" : ""} onClick={() => setTab("estado")}>Estado</button>
         <button className={tab === "miembros" ? "active" : ""} onClick={() => setTab("miembros")}>Miembros</button>
+        <button className={tab === "copias" ? "active" : ""} onClick={() => setTab("copias")}>Copias</button>
       </div>
 
       {result && <p className={result.ok ? "success" : "error"} role="status">{result.ok ? result.message : result.error}</p>}
@@ -114,6 +115,8 @@ export default function AdminPanel() {
           )}
         </div>
       )}
+
+      {tab === "copias" && <Backups busy={busy} run={run} />}
 
       {tab === "miembros" && (
         <div className="grid">
@@ -199,6 +202,100 @@ function AdminLogin({ onDone, blocked }: { onDone: () => void; blocked?: string 
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-gold btn-block" disabled={busy}>Entrar al panel</button>
       </form>
+    </div>
+  );
+}
+
+type BackupFile = { name: string; created_at: string; bytes: number };
+type BackupInfo = { files: BackupFile[]; last: { name: string; created_at: string; rows: number; bytes: number } | null; keep: number; cron: boolean };
+const kb = (b: number) => `${(b / 1024).toFixed(1)} KB`;
+
+function Backups({ busy, run }: { busy: boolean; run: (a: string, d: Record<string, unknown>) => Promise<ApiResult> }) {
+  const [info, setInfo] = useState<BackupInfo | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await adminApi("backups");
+    if (r.ok) { setInfo(r as unknown as BackupInfo); setError(""); } else setError(r.error ?? "Error del servidor.");
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function download(name: string) {
+    const r = await adminApi("backup_download", { name });
+    if (!r.ok) { setError(r.error ?? "Error del servidor."); return; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name.replace(/\.gz$/, ""); a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function restore(payload: Record<string, unknown>, what: string) {
+    const typed = window.prompt(`Vas a restaurar ${what}. Los datos de la copia sustituirán a los actuales (los miembros creados después se quedan).\n\nEscribe RESTAURAR para continuar:`);
+    if (typed === null) return;
+    await run("backup_restore", { ...payload, confirm: typed.trim() });
+    load();
+  }
+
+  async function restoreFile(file: File) {
+    try {
+      const data = JSON.parse(await file.text());
+      await restore({ data }, `el archivo "${file.name}"`);
+    } catch {
+      setError("Ese archivo no es un JSON válido.");
+    }
+  }
+
+  return (
+    <div className="grid">
+      <section className="panel panel-pad">
+        <h3 className="section-title">Copias de seguridad</h3>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Se guarda toda la base de datos (miembros, ajustes y registro) en un archivo comprimido dentro de un cajón privado de Supabase.
+          Se conservan las {info?.keep ?? 4} últimas. Las fotos grandes no entran en la copia; la foto pequeña de cada perfil sí.
+        </p>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", marginBottom: 16 }}>
+          <div className="card stat-tile"><b>{info ? info.files.length : "…"}</b><span className="muted small">Copias guardadas</span></div>
+          <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{info?.last ? fmt(info.last.created_at) : "Nunca"}</b><span className="muted small">Última copia</span></div>
+          <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{info ? (info.cron ? "Lista" : "Falta CRON_SECRET") : "…"}</b><span className="muted small">Copia automática</span></div>
+        </div>
+        <button className="btn btn-gold" disabled={busy} onClick={async () => { await run("backup_now", {}); load(); }}>{busy ? "Haciendo copia…" : "Hacer copia ahora"}</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+
+      <section className="panel" style={{ overflowX: "auto" }}>
+        <table className="data">
+          <thead><tr><th>Copia</th><th>Fecha</th><th>Tamaño</th><th></th></tr></thead>
+          <tbody>
+            {info?.files.map((f) => (
+              <tr key={f.name}>
+                <td className="mono small">{f.name}</td>
+                <td className="small">{f.created_at ? fmt(f.created_at) : "—"}</td>
+                <td className="small mono">{kb(f.bytes)}</td>
+                <td>
+                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    <button className="btn-link small" onClick={() => download(f.name)}>Descargar</button>
+                    <button className="btn-link small" style={{ color: "var(--danger)" }} disabled={busy} onClick={() => restore({ name: f.name }, `la copia ${f.name}`)}>Restaurar</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {info && info.files.length === 0 && <tr><td colSpan={4} className="muted">Aún no hay copias. Pulsa "Hacer copia ahora".</td></tr>}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="panel panel-pad">
+        <h3 className="section-title">Cómo restaurar</h3>
+        <ol className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
+          <li>Si solo quieres volver atrás, pulsa <b>Restaurar</b> en la copia que quieras y escribe <b>RESTAURAR</b>.</li>
+          <li>Si se perdió el proyecto de Supabase: crea uno nuevo, ejecuta los SQL de <code>poke-app/supabase/migrations/</code> en orden, cambia <code>SUPABASE_URL</code> y <code>SUPABASE_SERVICE_ROLE_KEY</code> en Vercel y sube aquí el archivo que descargaste.</li>
+          <li>Guarda de vez en cuando una copia descargada en tu ordenador: si Supabase falla, es la única que te queda.</li>
+        </ol>
+        <label className="btn" style={{ marginTop: 14 }}>
+          Restaurar desde un archivo…
+          <input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) restoreFile(f); }} />
+        </label>
+      </section>
     </div>
   );
 }
