@@ -38,7 +38,7 @@ export const CHALLENGES: Challenge[] = [
       "Si uno lleva a un Pokémon en el equipo, el otro debe llevar a su pareja.",
       "Normalmente no se pueden repetir tipos primarios en el equipo entre las parejas.",
     ],
-    tips: ["Hablad antes de cada combate importante: un error os afecta a los dos.", "Funciona muy bien en directo por Discord.", "Pronto lo podréis llevar en las salas de Nuzlocke de la web."],
+    tips: ["Hablad antes de cada combate importante: un error os afecta a los dos.", "Funciona muy bien en directo por Discord.", "Llevadlo en directo en las salas de Nuzlocke de la web: las muertes de la misma ruta se vinculan solas."],
   },
   {
     id: "randomlocke", name: "Randomlocke", level: 4, mascot: 201, players: "1 jugador o más",

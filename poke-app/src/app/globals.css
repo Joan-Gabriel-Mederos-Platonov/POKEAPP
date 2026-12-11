@@ -422,3 +422,52 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
   .rules-out { position: static; }
   .challenge-art { width: 76px; height: 76px; }
 }
+
+/* Salas de Nuzlocke */
+.btn-sm { padding: 5px 10px; font-size: .78rem; border-radius: 9px; }
+.alert { padding: 10px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--yellow) 40%, var(--border)); background: color-mix(in srgb, var(--yellow) 10%, var(--panel)); margin: 14px 0; font-size: .9rem; cursor: pointer; }
+.alert.error { border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); background: color-mix(in srgb, var(--danger) 12%, var(--panel)); }
+.form-grid { display: grid; gap: 12px; }
+.form-grid label { display: grid; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.form-grid label .input, .form-grid label textarea { font-weight: 500; color: var(--text); }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.nuz-lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 20px; align-items: start; }
+.nuz-create { position: sticky; top: 84px; }
+.room-card h3 { font-size: 1.15rem; }
+.room-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; }
+.room-code { display: grid; gap: 4px; text-align: center; }
+.room-code button { font-size: 1.6rem; font-weight: 700; letter-spacing: .25em; padding: 8px 14px 8px 20px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--yellow) 60%, var(--border)); background: color-mix(in srgb, var(--yellow) 8%, var(--input)); color: var(--yellow); cursor: pointer; }
+.room-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 16px; margin-top: 16px; align-items: start; }
+.player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.player-card { text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--panel); display: grid; gap: 10px; transition: border-color .15s, transform .15s; }
+.player-card:hover { transform: translateY(-2px); }
+.player-card.active { border-color: var(--red-1); box-shadow: 0 0 0 1px var(--red-1) inset; }
+.player-card.out { opacity: .65; }
+.player-card.won { border-color: color-mix(in srgb, var(--yellow) 60%, var(--border)); }
+.player-top { display: flex; gap: 10px; align-items: center; }
+.player-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); }
+.player-status { color: var(--ok); font-weight: 600; }
+.player-status.out { color: var(--danger); }
+.player-status.won { color: var(--yellow); }
+.player-stats { display: flex; justify-content: space-between; color: #ff6a7a; font-weight: 600; }
+.player-stats span:last-child { color: var(--yellow); }
+.team-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.slot { aspect-ratio: 1; border-radius: 50%; background: var(--input); border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; }
+.slot img { width: 115%; height: 115%; object-fit: contain; }
+.mon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.mon-card { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel-2); }
+.mon-card img { flex: none; }
+.mon-card.dead img { filter: grayscale(1); opacity: .6; }
+.mon-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.mon-edit { display: grid; gap: 6px; margin-top: 8px; }
+.add-mon { margin-top: 18px; padding: 14px; border-radius: 14px; border: 1px dashed var(--border-strong); background: color-mix(in srgb, var(--red-1) 5%, transparent); }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 460px; overflow: auto; }
+.feed li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); font-size: .84rem; border-left: 3px solid var(--border); }
+.feed li.feed-death, .feed li.feed-out { border-left-color: var(--danger); }
+.feed li.feed-catch { border-left-color: var(--ok); }
+.feed li.feed-badge, .feed li.feed-won { border-left-color: var(--yellow); }
+.room-rules { white-space: pre-wrap; font-family: var(--font-body); font-size: .84rem; line-height: 1.6; margin: 10px 0 0; color: var(--muted); }
+@media (max-width: 960px) {
+  .nuz-lobby, .room-layout { grid-template-columns: minmax(0, 1fr); }
+  .nuz-create { position: static; }
+}
