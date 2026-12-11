@@ -15,10 +15,11 @@ const SECTIONS = [
   { href: "/movimientos", title: "Movimientos", text: "Todos los movimientos con potencia, precisión, categoría, efecto y quién los aprende.", ready: true },
   { href: "/objetos", title: "Objetos", text: "Objetos equipables, bayas, Poké Balls, megapiedras y medicinas.", ready: true },
   { href: "/estados", title: "Estados, climas y campos", text: "Quemadura, parálisis, sueño… y cómo funcionan el clima y los campos.", ready: true },
-    { title: "Combates", text: "Crea equipos y combate entre vosotros o contra la IA con el motor de Showdown." },
+  { href: "/retos", title: "Retos", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador para vuestras partidas.", ready: true },
+  { href: "/hackroms", title: "Hackroms", text: "Los hackroms más jugados, con información y enlace a su página oficial.", ready: true },
+  { title: "Combates", text: "Crea equipos y combate entre vosotros o contra la IA con el motor de Showdown." },
   { title: "Nuzlocke", text: "Salas de reto con reglas, vidas y equipo en directo." },
   { title: "Competitivo", text: "Tiers, sets recomendados y el ranking del grupo." },
-  { title: "Hackroms", text: "Los hackroms que jugamos, con información y enlaces." },
 ];
 
 export default async function HomePage() {

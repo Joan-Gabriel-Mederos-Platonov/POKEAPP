@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_KEY, adminApi } from "@/lib/client-api";
 
-const SOON = ["Combates", "Nuzlocke", "Retos", "Competitivo", "Hackroms"];
+const EXTRA = [{ href: "/retos", label: "Retos" }, { href: "/hackroms", label: "Hackroms" }];
+const SOON = ["Combates", "Nuzlocke", "Competitivo"];
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> };
 
@@ -57,6 +58,9 @@ export default function MoreMenu() {
             <Link href="/tipos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Tabla de tipos</Link>
             <hr />
           </div>
+          {EXTRA.map((l) => (
+            <Link key={l.href} href={l.href} className="more-item" role="menuitem" onClick={() => setOpen(false)}>{l.label}</Link>
+          ))}
           {SOON.map((s) => (
             <span key={s} className="more-item soon" role="menuitem" aria-disabled="true">{s}<small>Pronto</small></span>
           ))}

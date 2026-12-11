@@ -400,3 +400,25 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
   .region-poster .art { max-width: 170px; order: 1; }
   .region-poster .bigdex { font-size: 4rem; }
 }
+
+/* Retos y hackroms */
+.difficulty { display: inline-flex; gap: 3px; }
+.difficulty i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--input); }
+.difficulty i.on { border-color: #1a1a22; background: linear-gradient(var(--red-1) 45%, #1a1a22 45% 55%, #fff 55%); }
+.challenge-card, .hack-card { position: relative; overflow: hidden; }
+.challenge-art { position: absolute; right: 8px; top: 8px; opacity: .9; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); pointer-events: none; }
+.mini-title { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 12px 0 6px; font-family: var(--font-mono); }
+.rules-builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.clause-list { display: grid; gap: 6px; margin-top: 6px; }
+.clause { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); cursor: pointer; }
+.clause input { margin-top: 3px; accent-color: var(--red-1); }
+.clause b { display: block; font-size: .88rem; }
+.clause small { display: block; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+.rules-out { position: sticky; top: 84px; }
+.rules-out pre { white-space: pre-wrap; font-family: var(--font-mono); font-size: .78rem; line-height: 1.6; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 0; max-height: 70vh; overflow: auto; }
+.hack-link { display: inline-flex; margin: 4px 6px 0 0; font-size: .85rem; }
+@media (max-width: 860px) {
+  .rules-builder { grid-template-columns: minmax(0, 1fr); }
+  .rules-out { position: static; }
+  .challenge-art { width: 76px; height: 76px; }
+}
