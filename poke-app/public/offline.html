@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0b14">
+<title>Sin conexión · Poke KBT</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; box-sizing: border-box;
+    background: radial-gradient(900px 500px at 85% -8%, rgba(214,51,74,.16), transparent 62%), #0c0b14;
+    color: #f4f1f8; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+  .card { max-width: 420px; width: 100%; padding: 36px 24px; border-radius: 14px; background: #15131f; border: 1px solid rgba(255,255,255,.075); }
+  .ball { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; position: relative;
+    background: linear-gradient(180deg, #ff6a5c 0 46%, #1d1a27 46% 54%, #f4f1f8 54%); box-shadow: 0 0 0 3px #1d1a27; }
+  .ball::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%);
+    border-radius: 50%; background: #f4f1f8; box-shadow: 0 0 0 4px #1d1a27; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -.02em; }
+  p { color: #9b96ad; margin: 0 0 22px; line-height: 1.5; }
+  button { border: 0; border-radius: 999px; padding: 11px 22px; font: inherit; font-weight: 700; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, #ff6a5c, #d6334a); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="ball" aria-hidden="true"></div>
+    <h1>Sin conexión</h1>
+    <p>No hay internet ahora mismo. Las páginas que ya visitaste pueden seguir abiertas; el resto vuelve en cuanto recuperes la conexión.</p>
+    <button onclick="location.reload()">Reintentar</button>
+  </div>
+</body>
+</html>

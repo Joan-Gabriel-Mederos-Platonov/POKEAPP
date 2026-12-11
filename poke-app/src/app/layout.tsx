@@ -4,6 +4,7 @@ import "./globals.css";
 import { getViewer } from "@/lib/auth";
 import Link from "next/link";
 import Header from "@/components/Header";
+import PwaSetup from "@/components/PwaSetup";
 
 const display = Sora({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
 const body = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   title: { default: "Poke KBT", template: "%s · Poke KBT" },
   description: "La web privada de Pokémon del equipo KBT.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Poke KBT", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 // Aplica el tema guardado antes de pintar para evitar parpadeos
@@ -37,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {access === "ok" && <Header profile={member} />}
         {children}
+        <PwaSetup />
       </body>
     </html>
   );

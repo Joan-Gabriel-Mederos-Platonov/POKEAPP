@@ -62,7 +62,7 @@ export default async function HomePage() {
       <h2 className="section-title" style={{ marginTop: 34 }}>Miembros ({members?.length ?? 0})</h2>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
         {(members as unknown as Profile[] | null)?.map((m) => (
-          <div key={m.id} className="card">
+          <div key={m.id} className="card member-card">
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <Avatar profile={m} size={56} />
               <div style={{ minWidth: 0 }}>

@@ -78,3 +78,9 @@ Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company
 | Revisión y avisos | `https://TU-WEB.vercel.app/api/cron/avisos` | Cada 30 minutos |
 
 Las dos con la cabecera `Authorization: Bearer <CRON_SECRET>`. Tienen candado (no se ejecutan dos veces a la vez), un tope de unos 22 s y responden siempre 200 con la clave correcta. La última ejecución de cada una se ve en `/admin` → **Salud**.
+
+## App instalable (PWA)
+
+- En el móvil: abre la web → menú del navegador → **Añadir a pantalla de inicio**. En el ordenador (Chrome/Edge): Más → **Instalar app**, o el icono de instalar en la barra de direcciones.
+- El service worker (`poke-app/public/sw.js`) nunca guarda `/api/`, `/admin` ni `/acceso`, ni las páginas (tienen datos de miembros). Guarda los archivos de la web y hasta 600 sprites. Sin conexión muestra `offline.html`.
+- Si cambias `sw.js`, sube `VERSION` para que los navegadores borren lo guardado antes.
