@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { isCron } from "@/lib/auth";
 import { makeBackup } from "@/lib/backup";
+import { recordError } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,6 +18,7 @@ async function run(req: Request) {
     return NextResponse.json({ ok: true, name: info.name, rows: info.rows, bytes: info.bytes });
   } catch (e) {
     console.error("[cron/copia]", e);
+    await recordError("cron/copia", e);
     return NextResponse.json({ ok: false, error: "Error del servidor." });
   }
 }

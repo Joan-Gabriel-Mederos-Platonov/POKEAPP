@@ -164,6 +164,6 @@ export async function POST(req: Request) {
 
     return fail("Acción no válida.");
   } catch (e) {
-    return serverError(e);
+    return serverError(e, "cuentas de miembros");
   }
 }

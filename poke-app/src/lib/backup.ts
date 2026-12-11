@@ -4,6 +4,7 @@
 import "server-only";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { db, fetchAll } from "./supabase";
+import { setMeta } from "./meta";
 
 export const BACKUP_BUCKET = "copias";
 export const KEEP = 4;
@@ -62,7 +63,7 @@ export async function makeBackup(): Promise<BackupFile & { rows: number }> {
 
   const rows = Object.values(data.tables).reduce((n, t) => n + t.length, 0);
   const info = { name, created_at: data.created_at, bytes: gz.length, rows };
-  await db().from("meta").upsert({ key: "last_backup", value: info, updated_at: data.created_at });
+  await setMeta("last_backup", info);
   return info;
 }
 

@@ -1,6 +1,7 @@
 // Poke KBT · src/app/api/avatar/route.ts
 // Sirve las fotos de perfil: /api/avatar?id=X&v=VERSION (&s=1 = pequeña).
 // Comprueba permisos y deja que el navegador la guarde un año (la versión cambia si cambia la foto).
+import { recordError } from "@/lib/health";
 import { db } from "@/lib/supabase";
 import { canSeeData } from "@/lib/flags";
 import { loadLarge, parseImage, LARGE_MAX } from "@/lib/avatar";
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
     });
   } catch (e) {
     console.error(e);
+    await recordError("fotos de perfil", e);
     return new Response("Error del servidor.", { status: 500 });
   }
 }

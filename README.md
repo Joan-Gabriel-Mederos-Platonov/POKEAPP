@@ -23,6 +23,8 @@ La web no usa Supabase Auth ni la clave pública: solo el servidor habla con la 
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de Supabase |
 | `ADMIN_PASSWORD` | Tu contraseña de administrador |
 | `MEMBER_SECRET` | Un texto aleatorio de 40 caracteres (genéralo en [1password.com/password-generator](https://1password.com/password-generator)) |
+| `DISCORD_WEBHOOK_URL` | Opcional: canal de Discord para los avisos |
+| `APP_TZ` | Opcional: zona horaria de los avisos (por defecto `Europe/Madrid`) |
 | `CRON_SECRET` | Otro texto aleatorio de 40 caracteres, distinto, para las copias automáticas |
 
 3. Despliega.
@@ -61,3 +63,9 @@ Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company
 - Panel `/admin` → pestaña **Copias**: hacer copia ahora, descargar, restaurar.
 - Copia automática semanal con [cron-job.org](https://cron-job.org) (gratis): un job a `https://TU-WEB.vercel.app/api/cron/copia` con la cabecera `Authorization: Bearer <CRON_SECRET>`, los lunes a las 04:00.
 - Se guardan en el cajón privado `copias` de Supabase Storage. Se quedan las 4 últimas.
+
+## Salud y avisos
+
+- SQL: `poke-app/supabase/migrations/0005_salud.sql` (funciones `pk_db_size()` y `pk_storage_size()`).
+- Panel `/admin` → pestaña **Salud**: último error, filas, tamaño de la base y de Storage, copias y variables.
+- Avisos a Discord: job en cron-job.org cada 30 minutos a `https://TU-WEB.vercel.app/api/cron/avisos` con la cabecera `Authorization: Bearer <CRON_SECRET>`.

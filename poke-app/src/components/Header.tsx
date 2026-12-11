@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Profile } from "@/lib/profile";
 import { DiscordIcon, FullscreenIcon, MoonIcon, SunIcon, UserIcon } from "./Icons";
 import dynamic from "next/dynamic";
+import MoreMenu from "./MoreMenu";
 const ProfileModal = dynamic(() => import("./ProfileModal"), { ssr: false });
 
 export const DISCORD_URL = "https://discord.gg/vsCp3BtNPj";
@@ -54,6 +55,7 @@ export default function Header({ profile }: { profile: Profile | null }) {
             <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""}>{n.label}</Link>
           ))}
         </nav>
+        <MoreMenu />
         <div className="header-actions">
           <a className="icon-btn" href={DISCORD_URL} target="_blank" rel="noreferrer" title="Nuestro Discord" aria-label="Discord"><DiscordIcon /></a>
           <button className="icon-btn" onClick={toggleTheme} title={theme === "dark" ? "Modo claro" : "Modo oscuro"} aria-label="Cambiar tema">
