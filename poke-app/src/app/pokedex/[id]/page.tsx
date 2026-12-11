@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { getPokemon, neighbours } from "@/lib/pokedex-server";
 import { GENERATIONS, STAT_LABEL, TYPE_COLOR, artworkUrl, defensiveProfile, formatMultiplier, padDex, spriteUrl, type PokemonDetail } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
+import Learnset from "@/components/Learnset";
+import { getLearnset, getMove } from "@/lib/moves-server";
+import type { Move } from "@/lib/moves";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -63,6 +66,14 @@ export default async function PokemonPage({ params }: Params) {
   const defense = defensiveProfile(p.types);
   const gen = GENERATIONS.find((g) => g.gen === p.gen);
   const total = Object.values(p.stats).reduce((a, b) => a + b, 0);
+  const ls = getLearnset(p.id);
+  const mv = (id: number) => getMove(id) as Move;
+  const learnTabs = ls ? [
+    { id: "lv", name: "Por nivel", col: "Nv.", rows: ls.lv.map(([l, id]) => ({ key: `${l}-${id}`, label: l === 0 ? "Evo." : String(l), move: mv(id) })) },
+    { id: "tm", name: "Por MT", col: "MT", rows: ls.tm.map(([n, id]) => ({ key: String(id), label: n ? String(n).padStart(3, "0") : "—", move: mv(id) })) },
+    { id: "egg", name: "Huevo", col: "", rows: ls.egg.map((id) => ({ key: String(id), label: "", move: mv(id) })) },
+    { id: "tutor", name: "Tutor", col: "", rows: ls.tutor.map((id) => ({ key: String(id), label: "", move: mv(id) })) },
+  ].map((t) => ({ ...t, rows: t.rows.filter((r) => r.move) })) : [];
 
   return (
     <main className="container">
@@ -149,6 +160,11 @@ export default async function PokemonPage({ params }: Params) {
       <section className="panel panel-pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">Cadena evolutiva</h2>
         <EvolutionChain p={p} />
+      </section>
+
+      <section className="panel panel-pad" style={{ marginTop: 14 }}>
+        <h2 className="section-title">Movimientos</h2>
+        <Learnset tabs={learnTabs} game={ls?.vg ?? ""} />
       </section>
     </main>
   );

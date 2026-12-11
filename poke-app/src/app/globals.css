@@ -292,6 +292,34 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
 .bar { background: var(--input); border-radius: 999px; height: 9px; overflow: hidden; border: 1px solid var(--border); }
 .bar > div { height: 100%; border-radius: 999px; }
 
+/* Movimientos */
+.cat-badge {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.type-filter { border: none; background: none; padding: 0; cursor: pointer; border-radius: 999px; outline-offset: 2px; }
+.moves-table td { vertical-align: middle; }
+.moves-table th.num, .moves-table td.num { text-align: right; white-space: nowrap; }
+.moves-table td:first-child { white-space: nowrap; }
+.move-link { font-weight: 700; }
+.move-link:hover { color: var(--red-1); }
+.prio { margin-left: 6px; font-family: var(--font-mono); font-size: .68rem; color: var(--yellow); }
+.learners { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.learner { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 10px; font-size: .74rem; font-weight: 600; text-align: center; content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.learner:hover { background: var(--panel-2); color: var(--red-1); }
+.move-poster { grid-template-columns: 1fr; }
+
+/* Objetos */
+.item-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; content-visibility: auto; contain-intrinsic-size: auto 110px; }
+.item-icon { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+.item-icon img { image-rendering: pixelated; }
+
+/* Estados */
+.cond-card { border-top: 3px solid var(--c); }
+.cond-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cond-short { font-size: .68rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; color: #121212; background: var(--c); }
+.cond-list { margin: 0; padding-left: 18px; line-height: 1.7; }
+
 @media (max-width: 860px) {
   .poster { grid-template-columns: 1fr; padding: 22px 18px; text-align: center; }
   .poster .poster-head { order: 2; }
@@ -300,6 +328,7 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
   .poster-types { justify-content: center; }
   .pn-name { display: none; }
+  .hide-sm { display: none; }
 }
 @media (max-width: 760px) {
   .brand-text { display: none; }
