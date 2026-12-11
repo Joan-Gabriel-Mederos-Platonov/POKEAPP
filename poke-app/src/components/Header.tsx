@@ -13,6 +13,7 @@ export const DISCORD_URL = "https://discord.gg/vsCp3BtNPj";
 const NAV = [
   { href: "/", label: "Inicio" },
   { href: "/pokedex", label: "Pokédex" },
+  { href: "/regiones", label: "Regiones" },
   { href: "/movimientos", label: "Movimientos" },
   { href: "/objetos", label: "Objetos" },
   { href: "/estados", label: "Estados" },

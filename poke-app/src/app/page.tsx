@@ -10,12 +10,12 @@ import { pokemonCount } from "@/lib/pokedex-server";
 
 const SECTIONS = [
   { href: "/pokedex", title: "Pokédex", text: "Todos los Pokémon de la 1ª a la 9ª generación, con formas regionales y megas.", ready: true },
+  { href: "/regiones", title: "Regiones", text: "Mapa, gimnasios, Alto Mando, iniciales y Pokédex de cada región, de Kanto a Paldea.", ready: true },
   { href: "/tipos", title: "Tabla de tipos", text: "Eficacias, debilidades e inmunidades, con calculadora de doble tipo.", ready: true },
   { href: "/movimientos", title: "Movimientos", text: "Todos los movimientos con potencia, precisión, categoría, efecto y quién los aprende.", ready: true },
   { href: "/objetos", title: "Objetos", text: "Objetos equipables, bayas, Poké Balls, megapiedras y medicinas.", ready: true },
   { href: "/estados", title: "Estados, climas y campos", text: "Quemadura, parálisis, sueño… y cómo funcionan el clima y los campos.", ready: true },
-  { title: "Regiones", text: "Mapas y resumen de cada región, de Kanto a Paldea." },
-  { title: "Combates", text: "Crea equipos y combate entre vosotros o contra la IA con el motor de Showdown." },
+    { title: "Combates", text: "Crea equipos y combate entre vosotros o contra la IA con el motor de Showdown." },
   { title: "Nuzlocke", text: "Salas de reto con reglas, vidas y equipo en directo." },
   { title: "Competitivo", text: "Tiers, sets recomendados y el ranking del grupo." },
   { title: "Hackroms", text: "Los hackroms que jugamos, con información y enlaces." },
