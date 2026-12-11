@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import index from "@/data/pokedex-index.json";
 import { GENERATIONS, TYPES, TYPE_COLOR, padDex, spriteUrl, artworkUrl, type PokemonIndexEntry, type TypeId } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
@@ -37,6 +37,17 @@ export default function PokedexBrowser() {
     if (sort === "bst") list.sort((a, b) => b.bst - a.bst);
     return list;
   }, [query, gens, types, forms, special, sort]);
+
+  // Carga automática al acercarse al final de la lista
+  const sentinel = useRef<HTMLDivElement>(null);
+  const more = results.length > limit;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) setLimit((l) => l + PAGE); }, { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, limit]);
 
   const toggle = <T,>(arr: T[], v: T, max = Infinity) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v].slice(-max));
   const reset = () => { setQuery(""); setGens([]); setTypes([]); setSpecial(""); setLimit(PAGE); };
@@ -91,8 +102,8 @@ export default function PokedexBrowser() {
           </Link>
         ))}
       </div>
-      {results.length > limit && (
-        <div style={{ textAlign: "center", marginTop: 22 }}>
+      {more && (
+        <div ref={sentinel} style={{ textAlign: "center", marginTop: 22 }}>
           <button className="btn" onClick={() => setLimit(limit + PAGE)}>Cargar más ({results.length - limit} restantes)</button>
         </div>
       )}
