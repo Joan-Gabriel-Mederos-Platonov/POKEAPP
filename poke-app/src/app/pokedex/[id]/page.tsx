@@ -7,6 +7,9 @@ import TypeBadge from "@/components/TypeBadge";
 import Learnset from "@/components/Learnset";
 import { getLearnset, getMove } from "@/lib/moves-server";
 import type { Move } from "@/lib/moves";
+import { getSets, getTier } from "@/lib/competitive-server";
+import { ROLE_NAME, TIERS } from "@/lib/competitive";
+import type { TypeId } from "@/lib/pokemon";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -56,6 +59,53 @@ function EvolutionChain({ p }: { p: PokemonDetail }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function Competitive({ id }: { id: number }) {
+  const tier = getTier(id);
+  const data = getSets(id);
+  const info = TIERS.find((t) => t.id === tier);
+  return (
+    <section className="panel panel-pad" style={{ marginTop: 14 }}>
+      <h2 className="section-title">Competitivo</h2>
+      {!tier && !data ? (
+        <p className="muted small" style={{ margin: 0 }}>Este Pokémon no se puede usar en el competitivo de 9ª generación (no está en Escarlata y Púrpura o no tiene tier).</p>
+      ) : (
+        <>
+          {info && (
+            <p className="small" style={{ marginTop: 0 }}>
+              <Link href="/competitivo#tiers" className="pill teal">{tier}</Link> <b style={{ marginLeft: 6 }}>{info.name}.</b> <span className="muted">{info.text}</span>
+            </p>
+          )}
+          {data && (
+            <>
+              <p className="small muted">Sets de ejemplo de Random Battle de Showdown (nivel {data.level}). Son orientativos: sirven para hacerse una idea de qué movimientos y Teratipos le funcionan.</p>
+              <div className="comp-sets">
+                {data.sets.map((s, i) => (
+                  <article key={i} className="card comp-set">
+                    <div style={{ fontWeight: 800 }}>{ROLE_NAME[s.role] ?? s.role}</div>
+                    <ul className="small">
+                      {s.moves.map((m) => {
+                        const mv = typeof m === "number" ? getMove(m) : null;
+                        return <li key={String(m)}>{mv ? <Link href={`/movimientos/${mv.id}`} className="move-link">{mv.name}</Link> : String(m)}</li>;
+                      })}
+                    </ul>
+                    <div className="small"><span className="muted">Habilidad:</span> {s.abilities.join(" o ")}</div>
+                    {s.tera.length > 0 && (
+                      <div className="small" style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+                        <span className="muted">Teratipo:</span> {s.tera.map((t) => <TypeBadge key={t} type={t as TypeId} small />)}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+              <p className="small muted" style={{ marginBottom: 0 }}>Los movimientos de la lista son opciones: en cada combate se eligen cuatro.</p>
+            </>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -161,6 +211,8 @@ export default async function PokemonPage({ params }: Params) {
         <h2 className="section-title">Cadena evolutiva</h2>
         <EvolutionChain p={p} />
       </section>
+
+      <Competitive id={p.id} />
 
       <section className="panel panel-pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">Movimientos</h2>
