@@ -62,3 +62,14 @@ export async function memberFromRequest(req: Request): Promise<MemberRow | null>
   const fromCookie = req.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1);
   return memberFromToken(fromHeader ?? (fromCookie ? decodeURIComponent(fromCookie) : null));
 }
+
+/** Quién está mirando la página: miembro (verificado), vista de administrador y banderas. */
+export const getViewer = cache(async () => {
+  const { headers } = await import("next/headers");
+  const { canSeeData } = await import("./flags");
+  const h = await headers();
+  const [gate, member] = await Promise.all([canSeeData(h.get("cookie")), getMember()]);
+  // Solo miembros y la cookie ya no vale (p. ej. cambió la contraseña): fuera
+  const access = gate.access === "ok" && gate.flags.membersOnly && !gate.adminView && !member ? "locked" : gate.access;
+  return { member, adminView: gate.adminView, flags: gate.flags, access };
+});

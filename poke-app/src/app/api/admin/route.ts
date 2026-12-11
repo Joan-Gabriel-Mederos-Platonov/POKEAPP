@@ -4,7 +4,8 @@
 import { db } from "@/lib/supabase";
 import { adminGuard, TOO_MANY } from "@/lib/guard";
 import { ok, fail, readJson, serverError } from "@/lib/api";
-import { CODE_DAYS, hashCode, newCode } from "@/lib/security";
+import { ADMIN_VIEW_COOKIE, CODE_DAYS, createAdminViewToken, hashCode, newCode, sessionCookieOptions } from "@/lib/security";
+import { getFlags, setFlag } from "@/lib/flags";
 import { TAG_COLORS, USERNAME_RE, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
@@ -17,14 +18,41 @@ type Row = {
 export async function POST(req: Request) {
   try {
     if (!process.env.ADMIN_PASSWORD) return fail("Falta ADMIN_PASSWORD en Vercel.", 500);
+    const body = await readJson(req);
+    const action = body.action;
+
+    // Salir del panel: borra la vista de administrador (no necesita contraseña)
+    if (action === "logout") {
+      const res = ok();
+      res.cookies.set(ADMIN_VIEW_COOKIE, "", sessionCookieOptions(0));
+      return res;
+    }
+
     const guard = await adminGuard(req);
     if (guard === "blocked") return fail(TOO_MANY, 429);
     if (guard === "denied") return fail("Contraseña de administrador incorrecta.", 401);
 
-    const body = await readJson(req);
-    const action = body.action;
+    if (action === "check") {
+      // Además de comprobar la contraseña, deja una cookie para que el admin pueda ver la web en mantenimiento
+      const { token, maxAge } = createAdminViewToken();
+      const res = ok();
+      res.cookies.set(ADMIN_VIEW_COOKIE, token, sessionCookieOptions(maxAge));
+      return res;
+    }
 
-    if (action === "check") return ok();
+    if (action === "flags") {
+      const flags = await getFlags(true);
+      return ok({ flags });
+    }
+
+    if (action === "set_flag") {
+      if (body.key !== "maintenance" && body.key !== "members_only") return fail("Bandera no válida.");
+      await setFlag(body.key, body.value === true);
+      const msg = body.key === "maintenance"
+        ? (body.value ? "Web cerrada por mantenimiento. Solo tú puedes verla." : "Web abierta de nuevo.")
+        : (body.value ? "Datos solo para miembros: activado." : "Datos solo para miembros: desactivado. Cualquiera con el enlace puede ver la web.");
+      return ok({ message: msg, flags: await getFlags(true) });
+    }
 
     if (action === "members") {
       const { data, error } = await db().from("members")

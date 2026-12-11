@@ -8,6 +8,7 @@ import {
 } from "@/lib/security";
 import { TAG_COLORS, sanitizeBio, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 import { TYPES } from "@/lib/pokemon";
+import { getFlags } from "@/lib/flags";
 import index from "@/data/pokedex-index.json";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,10 @@ export async function POST(req: Request) {
   try {
     const body = await readJson(req);
     const action = body.action;
+
+    if ((action === "login" || action === "activate") && (await getFlags()).maintenance) {
+      return fail("La web está en mantenimiento. Vuelve en un rato.", 503);
+    }
 
     if (action === "login") {
       const a = await findAccount(body.username);

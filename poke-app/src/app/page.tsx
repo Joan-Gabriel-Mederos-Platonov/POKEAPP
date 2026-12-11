@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getMember } from "@/lib/auth";
+import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { PUBLIC_COLUMNS, type Profile } from "@/lib/profile";
 import { spriteUrl, type TypeId } from "@/lib/pokemon";
@@ -21,14 +21,14 @@ const SECTIONS = [
 ];
 
 export default async function HomePage() {
-  const me = await getMember();
-  if (!me) redirect("/acceso");
+  const { member: me, access } = await getViewer();
+  if (access !== "ok") redirect("/acceso");
   const { data: members } = await db().from("members").select(PUBLIC_COLUMNS).not("pw_hash", "is", null).order("created_at");
 
   return (
     <main className="container">
       <div className="label">Poke KBT</div>
-      <h1 style={{ margin: "6px 0 6px" }}>Hola, {me.display_name}</h1>
+      <h1 style={{ margin: "6px 0 6px" }}>Hola, {me?.display_name ?? "entrenador"}</h1>
       <p className="muted" style={{ marginTop: 0 }}>La web privada de Pokémon del equipo KBT. {pokemonCount()} Pokémon y formas, de Kanto a Paldea.</p>
 
       <h2 className="section-title" style={{ marginTop: 28 }}>Secciones</h2>

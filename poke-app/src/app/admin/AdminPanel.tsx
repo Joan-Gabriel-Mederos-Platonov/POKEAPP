@@ -21,6 +21,7 @@ export default function AdminPanel() {
   const [result, setResult] = useState<ApiResult | null>(null);
   const [code, setCode] = useState<{ code: string; who: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [flags, setFlags] = useState<{ maintenance: boolean; membersOnly: boolean } | null>(null);
 
   const load = useCallback(async () => {
     const r = await adminApi("members");
@@ -28,6 +29,8 @@ export default function AdminPanel() {
     setAuthed(true);
     if (r.ok) setMembers(r.members as MemberRow[]);
     else setResult(r);
+    const f = await adminApi("flags");
+    if (f.ok) setFlags(f.flags as { maintenance: boolean; membersOnly: boolean });
   }, []);
 
   useEffect(() => {
@@ -58,8 +61,13 @@ export default function AdminPanel() {
           <p className="muted" style={{ margin: "4px 0 0" }}>Gestiona quién puede entrar en Poke KBT.</p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span className="pill teal">Web abierta</span><span className="pill">Datos solo para miembros</span>
-          <button className="btn-link small" onClick={() => { sessionStorage.removeItem(ADMIN_KEY); setAuthed(false); }}>Salir del panel</button>
+          {flags && (
+            <>
+              {flags.maintenance ? <span className="pill" style={{ color: "var(--danger)", borderColor: "var(--danger)" }}>Web cerrada</span> : <span className="pill teal">Web abierta</span>}
+              <span className="pill">{flags.membersOnly ? "Datos solo para miembros" : "Datos públicos"}</span>
+            </>
+          )}
+          <button className="btn-link small" onClick={async () => { await adminApi("logout"); sessionStorage.removeItem(ADMIN_KEY); setAuthed(false); }}>Salir del panel</button>
         </div>
       </div>
       <hr className="divider" />
@@ -84,6 +92,26 @@ export default function AdminPanel() {
           <div className="card stat-tile"><b>{withPw}</b><span className="muted small">Con contraseña</span></div>
           <div className="card stat-tile"><b>{members.filter((m) => m.code_pending).length}</b><span className="muted small">Códigos pendientes</span></div>
           <div className="card stat-tile"><b>{members.filter((m) => m.locked).length}</b><span className="muted small">Cuentas bloqueadas</span></div>
+          {flags && (
+            <section className="panel panel-pad" style={{ gridColumn: "1 / -1" }}>
+              <h3 className="section-title">Acceso a la web</h3>
+              <div className="row" style={{ flex: "none" }}>
+                <button className={`btn ${flags.maintenance ? "btn-gold" : ""}`} style={{ flex: "none" }} disabled={busy} onClick={() => {
+                  const closing = !flags.maintenance;
+                  if (window.confirm(closing ? "¿Cerrar la web? Solo tú podrás verla hasta que la abras." : "¿Abrir la web de nuevo?")) run("set_flag", { key: "maintenance", value: closing });
+                }}>{flags.maintenance ? "Abrir la web" : "Cerrar la web (mantenimiento)"}</button>
+                <button className={`btn ${flags.membersOnly ? "btn-gold" : ""}`} style={{ flex: "none" }} disabled={busy} onClick={() => {
+                  const next = !flags.membersOnly;
+                  if (window.confirm(next ? "¿Activar \"solo miembros\"? Sin sesión no se verá nada." : "¿Desactivar \"solo miembros\"? Cualquiera con el enlace podrá ver la web.")) run("set_flag", { key: "members_only", value: next });
+                }}>Datos solo para miembros: {flags.membersOnly ? "activado" : "desactivado"}</button>
+              </div>
+              <p className="muted small" style={{ marginBottom: 0 }}>
+                {flags.maintenance ? "La web está cerrada. Tú la ves con una barra roja arriba; los demás ven \"En mantenimiento\"."
+                  : flags.membersOnly ? "La web está abierta. Sin iniciar sesión como miembro no se ve ningún dato."
+                  : "La web está abierta a cualquiera con el enlace."} Los cambios tardan hasta 15 segundos en aplicarse.
+              </p>
+            </section>
+          )}
         </div>
       )}
 
