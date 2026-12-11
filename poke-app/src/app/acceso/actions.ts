@@ -24,7 +24,10 @@ function explainDbError(error: { code?: string; message?: string } | null) {
   if (error.code === "PGRST205" || error.code === "42P01" || /does not exist|schema cache/i.test(error.message ?? "")) {
     return " Falta ejecutar el archivo SQL (poke-app/supabase/migrations/0001_base.sql) en Supabase > SQL Editor.";
   }
-  if (/invalid api key|jwt|unauthorized|permission denied/i.test(error.message ?? "")) {
+  if (error.code === "42501" || /permission denied/i.test(error.message ?? "")) {
+    return " Faltan permisos en la base de datos: ejecuta poke-app/supabase/migrations/0002_permisos.sql en Supabase > SQL Editor.";
+  }
+  if (/invalid api key|jwt|unauthorized/i.test(error.message ?? "")) {
     return " Revisa SUPABASE_SERVICE_ROLE_KEY en Vercel (debe ser la clave secreta sb_secret_… o service_role).";
   }
   return ` Detalle: ${error.message ?? error.code}`;

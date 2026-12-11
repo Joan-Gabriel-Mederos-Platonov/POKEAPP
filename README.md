@@ -8,7 +8,7 @@ Todo el código de la web está en la carpeta [`poke-app/`](poke-app). Hecha con
 
 ### 1. Supabase
 1. Entra en [supabase.com](https://supabase.com), crea una cuenta gratis y pulsa **New project** (región recomendada: *West EU*).
-2. Cuando termine de crearse, ve a **SQL Editor → New query**, pega el contenido de [`poke-app/supabase/migrations/0001_base.sql`](poke-app/supabase/migrations/0001_base.sql) y pulsa **Run**.
+2. Cuando termine de crearse, ve a **SQL Editor → New query**, pega el contenido de [`poke-app/supabase/migrations/0001_base.sql`](poke-app/supabase/migrations/0001_base.sql) y pulsa **Run**. Si lo ejecutaste antes del 11/12/2026, ejecuta también [`poke-app/supabase/migrations/0002_permisos.sql`](poke-app/supabase/migrations/0002_permisos.sql).
 3. Ve a **Authentication → Sign In / Providers** y **desactiva "Allow new users to sign up"**. Así nadie puede crearse una cuenta sin un código tuyo (la web crea las cuentas por su cuenta con la clave secreta).
 4. En la misma página, dentro de **Email**, desactiva **"Confirm email"**.
 5. Ve a **Project Settings → API** y copia: *Project URL*, la clave *anon / public* y la clave *service_role* (secreta).

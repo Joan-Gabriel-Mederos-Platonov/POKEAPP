@@ -73,3 +73,11 @@ create policy "cambiar mi avatar" on storage.objects for update to authenticated
 drop policy if exists "borrar mi avatar" on storage.objects;
 create policy "borrar mi avatar" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Permisos explícitos (los proyectos nuevos de Supabase no los dan automáticamente)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.profiles, public.invite_codes to service_role;
+grant select on public.profiles to authenticated;
+grant update (display_name, phrase, favorite_pokemon, favorite_type, avatar_url, avatar_pokemon, tag_text, tag_color, dream_team)
+grant select, insert, update, delete on public.invite_codes to authenticated;
+grant execute on function public.is_admin(), public.is_member() to authenticated, service_role;
