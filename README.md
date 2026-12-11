@@ -69,3 +69,12 @@ Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company
 - SQL: `poke-app/supabase/migrations/0005_salud.sql` (funciones `pk_db_size()` y `pk_storage_size()`).
 - Panel `/admin` → pestaña **Salud**: último error, filas, tamaño de la base y de Storage, copias y variables.
 - Avisos a Discord: job en cron-job.org cada 30 minutos a `https://TU-WEB.vercel.app/api/cron/avisos` con la cabecera `Authorization: Bearer <CRON_SECRET>`.
+
+## Tareas automáticas (cron-job.org)
+
+| Job | URL | Cuándo |
+|---|---|---|
+| Copia de seguridad | `https://TU-WEB.vercel.app/api/cron/copia` | Lunes 04:00 |
+| Revisión y avisos | `https://TU-WEB.vercel.app/api/cron/avisos` | Cada 30 minutos |
+
+Las dos con la cabecera `Authorization: Bearer <CRON_SECRET>`. Tienen candado (no se ejecutan dos veces a la vez), un tope de unos 22 s y responden siempre 200 con la clave correcta. La última ejecución de cada una se ve en `/admin` → **Salud**.

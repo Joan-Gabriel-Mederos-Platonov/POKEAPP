@@ -310,6 +310,7 @@ type Health = {
   lastError: { at: string; where: string; message: string; count: number } | null;
   lastBackup: { created_at: string } | null;
   backupAgeDays: number | null;
+  crons: Record<"copia" | "avisos", { at: string; ok: boolean; ms: number; summary: string } | null>;
   env: Record<string, boolean>;
   checkedAt: string;
 };
@@ -372,6 +373,26 @@ function HealthTab({ busy, run }: { busy: boolean; run: (a: string, d: Record<st
         <div className="card stat-tile"><b>{h.rows.meta ?? "—"}</b><span className="muted small">Filas en meta</span></div>
         <div className="card stat-tile"><b style={{ fontSize: "1.05rem" }}>{h.lastBackup ? fmt(h.lastBackup.created_at) : "Nunca"}</b><span className="muted small">Última copia{h.backupAgeDays !== null ? ` (hace ${Math.floor(h.backupAgeDays)} d)` : ""}</span></div>
       </div>
+
+      <section className="panel" style={{ overflowX: "auto" }}>
+        <table className="data">
+          <thead><tr><th>Tarea automática</th><th>Cada cuánto</th><th>Última vez</th><th>Resultado</th></tr></thead>
+          <tbody>
+            {([["copia", "Copia de seguridad", "Lunes 04:00"], ["avisos", "Revisión y avisos", "Cada 30 min"]] as const).map(([k, label, every]) => {
+              const c = h.crons[k];
+              const late = c && Date.now() - new Date(c.at).getTime() > (k === "avisos" ? 3 * 3600_000 : 8 * 86_400_000);
+              return (
+                <tr key={k}>
+                  <td><b>{label}</b><div className="muted small mono">/api/cron/{k}</div></td>
+                  <td className="small">{every}</td>
+                  <td className="small" style={{ color: late ? "var(--danger)" : undefined }}>{c ? fmt(c.at) : "Nunca"}{late ? " · lleva demasiado sin ejecutarse" : ""}</td>
+                  <td className="small" style={{ color: c ? (c.ok ? "var(--ok)" : "var(--danger)") : "var(--muted)" }}>{c ? `${c.ok ? "✓" : "✗"} ${c.summary} · ${(c.ms / 1000).toFixed(1)} s` : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
 
       <section className="panel panel-pad">
         <h3 className="section-title">Último error del servidor</h3>
