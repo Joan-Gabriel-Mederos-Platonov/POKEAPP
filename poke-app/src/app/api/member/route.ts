@@ -9,6 +9,7 @@ import {
 import { TAG_COLORS, sanitizeBio, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 import { TYPES } from "@/lib/pokemon";
 import { getFlags } from "@/lib/flags";
+import { LARGE_MAX, SMALL_MAX, parseImage, removeLarge, saveLarge } from "@/lib/avatar";
 import index from "@/data/pokedex-index.json";
 
 export const dynamic = "force-dynamic";
@@ -134,6 +135,24 @@ export async function POST(req: Request) {
       const { error } = await db().from("members").update({ tag_text: tag.value, tag_color: tag.value ? color : null }).eq("id", me.id);
       if (error) throw error;
       return ok({ message: tag.value ? "Etiqueta guardada." : "Etiqueta quitada." });
+    }
+
+    if (action === "avatar") {
+      const small = parseImage(body.small, SMALL_MAX);
+      const large = parseImage(body.large, LARGE_MAX);
+      if (!small || !large) return fail("Imagen no válida o demasiado grande. Prueba con otra.");
+      await saveLarge(me.id, large);
+      const avatar_v = Date.now();
+      const { error } = await db().from("members").update({ avatar: body.small, avatar_v }).eq("id", me.id);
+      if (error) throw error;
+      return ok({ message: "Foto actualizada.", avatar_v });
+    }
+
+    if (action === "remove_avatar") {
+      await removeLarge(me.id);
+      const { error } = await db().from("members").update({ avatar: null, avatar_v: null, avatar_pokemon: null }).eq("id", me.id);
+      if (error) throw error;
+      return ok({ message: "Foto quitada." });
     }
 
     if (action === "team") {

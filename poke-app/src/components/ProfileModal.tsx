@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { prepareAvatar } from "@/lib/image-client";
 import { createPortal } from "react-dom";
 import { BIO_MAX, TAG_COLORS, TAG_MAX, type Profile } from "@/lib/profile";
 import { TYPES, spriteUrl } from "@/lib/pokemon";
@@ -60,7 +61,9 @@ function ProfileTab({ profile }: { profile: Profile }) {
   const [favPokemon, setFavPokemon] = useState(profile.favorite_pokemon);
   const [favType, setFavType] = useState(profile.favorite_type ?? "");
   const [avatarPokemon, setAvatarPokemon] = useState(profile.avatar_pokemon);
-  const preview = { ...profile, avatar_pokemon: avatarPokemon, favorite_pokemon: favPokemon };
+  const [avatarV, setAvatarV] = useState(profile.avatar_v);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const preview = { ...profile, avatar_pokemon: avatarPokemon, favorite_pokemon: favPokemon, avatar_v: avatarV };
 
   const run = (fn: () => Promise<ActionResult>) => start(async () => { const r = await fn(); setResult(r); if (r.ok) router.refresh(); });
 
@@ -70,12 +73,29 @@ function ProfileTab({ profile }: { profile: Profile }) {
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><Avatar profile={preview} size={96} /></div>
         <h3 style={{ color: "var(--text)" }}>Foto de perfil</h3>
         <p className="muted small" style={{ margin: "6px 0 14px" }}>
-          Elige un Pokémon como foto. Si no eliges ninguno, se usa tu Pokémon favorito. Pronto podrás subir tu propia imagen.
+          Se ve en tu ficha, en las salas y en los combates. Si no eliges ninguna, se usa tu Pokémon favorito.
         </p>
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          run(async () => {
+            try {
+              const { small, large } = await prepareAvatar(file);
+              const r = await memberApi("avatar", { small, large });
+              if (r.ok) setAvatarV(r.avatar_v as number);
+              return toResult(r);
+            } catch (err) {
+              return { ok: false, message: (err as Error).message };
+            }
+          });
+        }} />
         <div className="row" style={{ marginBottom: 10 }}>
-          <PokemonPicker value={avatarPokemon} onChange={setAvatarPokemon} placeholder="Elegir Pokémon…" />
+          <button className="btn" disabled={pending} onClick={() => fileRef.current?.click()}>{pending ? "Subiendo…" : "Subir imagen"}</button>
+          <PokemonPicker value={avatarPokemon} onChange={(id) => { setAvatarPokemon(id); }} placeholder="Elegir Pokémon…" />
         </div>
-        <button className="btn btn-block" disabled={pending} onClick={() => setAvatarPokemon(null)}>Quitar</button>
+        {avatarV ? <p className="muted small" style={{ marginTop: 0 }}>Tienes una foto subida: tiene prioridad sobre el Pokémon. Quítala para usar el Pokémon.</p> : null}
+        <button className="btn btn-block" disabled={pending} onClick={() => { setAvatarPokemon(null); setAvatarV(null); run(() => call("remove_avatar")); }}>Quitar</button>
       </div>
 
       <div className="field">
