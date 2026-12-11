@@ -471,3 +471,26 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
   .nuz-lobby, .room-layout { grid-template-columns: minmax(0, 1fr); }
   .nuz-create { position: static; }
 }
+
+/* Competitivo */
+.tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.tier-mon { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 4px; }
+.tier-mon img { image-rendering: pixelated; flex: none; }
+.tier-mon:hover { border-color: var(--border-strong); }
+.tier-name { font-weight: 700; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nat-table, .calc-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.nat-table { max-width: 560px; }
+.nat-table th, .calc-table th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.nat-table td, .calc-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+.calc-top { display: grid; grid-template-columns: minmax(220px, 2fr) 110px minmax(200px, 1.5fr); gap: 12px; align-items: end; }
+.calc-top label { display: flex; flex-direction: column; gap: 6px; }
+.calc-table .input.mini { width: 72px; padding: 6px 8px; }
+.calc-table input[type="range"] { width: 100%; accent-color: var(--red-1); }
+.calc-table .up { color: var(--ok); }
+.calc-table .down { color: var(--danger); }
+.calc-final { font-size: 1.1rem; font-weight: 800; }
+.comp-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.comp-set { padding: 14px; }
+.comp-set ul { margin: 6px 0 10px; padding-left: 18px; }
+.calc-table td:first-child { white-space: nowrap; }
+@media (max-width: 720px) { .calc-top { grid-template-columns: 1fr 1fr; } .calc-top label:first-child { grid-column: 1 / -1; } .calc-table th:nth-child(5), .calc-table td:nth-child(5) { display: none; } .calc-table td, .calc-table th { padding: 6px 5px; } .calc-table .input.mini { width: 56px; } }

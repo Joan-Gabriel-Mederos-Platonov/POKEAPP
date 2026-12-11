@@ -19,7 +19,7 @@ const SECTIONS = [
   { href: "/retos", title: "Retos", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador para vuestras partidas.", ready: true },
   { href: "/hackroms", title: "Hackroms", text: "Los hackroms más jugados, con información y enlace a su página oficial.", ready: true },
   { title: "Combates", text: "Crea equipos y combate entre vosotros o contra la IA con el motor de Showdown." },
-  { title: "Competitivo", text: "Tiers, sets recomendados y el ranking del grupo." },
+  { href: "/competitivo", title: "Competitivo", text: "Guía para empezar, tiers de Smogon, naturalezas, calculadora de estadísticas y sets en cada ficha.", ready: true },
 ];
 
 export default async function HomePage() {
