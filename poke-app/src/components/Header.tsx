@@ -53,7 +53,6 @@ export default function Header({ profile }: { profile: Profile }) {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""}>{n.label}</Link>
           ))}
-          {profile.is_admin && <Link href="/admin" className={isActive("/admin") ? "active" : ""}>Admin</Link>}
         </nav>
         <div className="header-actions">
           <a className="icon-btn" href={DISCORD_URL} target="_blank" rel="noreferrer" title="Nuestro Discord" aria-label="Discord"><DiscordIcon /></a>
