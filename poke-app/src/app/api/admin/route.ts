@@ -7,6 +7,7 @@ import { ok, fail, readJson, serverError } from "@/lib/api";
 import { ADMIN_VIEW_COOKIE, CODE_DAYS, createAdminViewToken, hashCode, newCode, sessionCookieOptions } from "@/lib/security";
 import { getFlags, setFlag } from "@/lib/flags";
 import { removeLarge } from "@/lib/avatar";
+import { KEEP, isSafeBackupName, listBackups, makeBackup, readBackup, restoreBackup } from "@/lib/backup";
 import { TAG_COLORS, USERNAME_RE, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +85,38 @@ export async function POST(req: Request) {
       if (error?.code === "23505") return fail("Ese usuario ya existe.");
       if (error) throw error;
       return ok({ code, message: `Miembro creado. Pásale a ${username} este código (vale ${CODE_DAYS} días, un solo uso).` });
+    }
+
+    // ── Copias de seguridad ──
+    if (action === "backups") {
+      const [files, last] = await Promise.all([
+        listBackups(),
+        db().from("meta").select("value").eq("key", "last_backup").maybeSingle(),
+      ]);
+      return ok({ files, last: last.data?.value ?? null, keep: KEEP, cron: Boolean(process.env.CRON_SECRET) });
+    }
+
+    if (action === "backup_now") {
+      const info = await makeBackup();
+      return ok({ message: `Copia hecha: ${info.rows} filas, ${(info.bytes / 1024).toFixed(1)} KB.` });
+    }
+
+    if (action === "backup_download") {
+      if (!isSafeBackupName(body.name)) return fail("Copia no válida.");
+      return ok({ data: await readBackup(body.name) });
+    }
+
+    if (action === "backup_restore") {
+      if (body.confirm !== "RESTAURAR") return fail("Escribe RESTAURAR para confirmar.");
+      const data = (isSafeBackupName(body.name) ? await readBackup(body.name) : body.data) as Parameters<typeof restoreBackup>[0] | undefined;
+      if (!data) return fail("Elige una copia o un archivo.");
+      try {
+        const n = await restoreBackup(data);
+        return ok({ message: `Copia restaurada: ${n} filas escritas.` });
+      } catch (e) {
+        if (e instanceof Error && e.message.startsWith("El archivo")) return fail(e.message);
+        throw e;
+      }
     }
 
     const id = typeof body.id === "string" ? body.id : "";
