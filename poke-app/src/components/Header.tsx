@@ -46,8 +46,8 @@ export default function Header({ profile }: { profile: Profile | null }) {
     <header className="header">
       <div className="header-inner">
         <Link href="/" className="brand" aria-label="Poke KBT, inicio">
-          <span className="brand-mark">K</span>
-          <span className="brand-text">Poke KBT</span>
+          <span className="brand-mark" aria-hidden="true" />
+          <span className="brand-text">Poke <em>KBT</em></span>
         </Link>
         <nav className="nav">
           {NAV.map((n) => (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPokemon, neighbours } from "@/lib/pokedex-server";
-import { GENERATIONS, STAT_LABEL, artworkUrl, defensiveProfile, formatMultiplier, padDex, spriteUrl, type PokemonDetail } from "@/lib/pokemon";
+import { GENERATIONS, STAT_LABEL, TYPE_COLOR, artworkUrl, defensiveProfile, formatMultiplier, padDex, spriteUrl, type PokemonDetail } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
 
 type Params = { params: Promise<{ id: string }> };
@@ -13,17 +13,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 function statColor(v: number) {
-  if (v < 50) return "#f0525f";
-  if (v < 80) return "#f59e3b";
-  if (v < 100) return "#fac000";
-  if (v < 130) return "#5fd38d";
-  return "#2bd4bd";
+  if (v < 50) return "linear-gradient(90deg,#d6334a,#ff5a6e)";
+  if (v < 80) return "linear-gradient(90deg,#e8662f,#ff9a4a)";
+  if (v < 100) return "linear-gradient(90deg,#e9b100,#ffd447)";
+  if (v < 130) return "linear-gradient(90deg,#2fb57a,#4fdc9a)";
+  return "linear-gradient(90deg,#2a9fd6,#5cd0ff)";
 }
 
 function genderText(rate: number) {
   if (rate === -1) return "Sin género";
   const female = (rate / 8) * 100;
-  return `♂ ${(100 - female).toLocaleString("es")} % · ♀ ${female.toLocaleString("es")} %`;
+  return `♂ ${(100 - female).toLocaleString("es")} · ♀ ${female.toLocaleString("es")} %`;
 }
 
 function EvolutionChain({ p }: { p: PokemonDetail }) {
@@ -40,7 +40,7 @@ function EvolutionChain({ p }: { p: PokemonDetail }) {
           {i > 0 && <span className="muted" style={{ fontSize: "1.4rem" }}>→</span>}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {stage.map((s) => (
-              <Link key={s.dex} href={`/pokedex/${s.dex}`} className="card" style={{ padding: "6px 12px", display: "flex", alignItems: "center", gap: 8, borderColor: s.dex === p.dex ? "var(--gold)" : undefined }}>
+              <Link key={s.dex} href={`/pokedex/${s.dex}`} className="card" style={{ padding: "6px 12px", display: "flex", alignItems: "center", gap: 8, borderColor: s.dex === p.dex ? "var(--red-1)" : undefined }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={spriteUrl(s.dex)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
                 <div>
@@ -67,63 +67,56 @@ export default async function PokemonPage({ params }: Params) {
   return (
     <main className="container">
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14, gap: 10 }}>
-        <Link href="/pokedex" className="muted small">← Volver a la Pokédex</Link>
+        <Link href="/pokedex" className="muted small">← Pokédex</Link>
         <div style={{ display: "flex", gap: 14 }} className="small">
-          {prev && <Link href={`/pokedex/${prev.id}`} className="muted">← {padDex(prev.dex)} {prev.name}</Link>}
-          {next && <Link href={`/pokedex/${next.id}`} className="muted">{next.name} {padDex(next.dex)} →</Link>}
+          {prev && <Link href={`/pokedex/${prev.id}`} className="muted">← {padDex(prev.dex)} <span className="pn-name">{prev.name}</span></Link>}
+          {next && <Link href={`/pokedex/${next.id}`} className="muted"><span className="pn-name">{next.name}</span> {padDex(next.dex)} →</Link>}
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
-        <section className="panel panel-pad" style={{ textAlign: "center" }}>
-          <div className="label">{padDex(p.dex)} · {gen?.label} ({gen?.name})</div>
-          <h1 style={{ margin: "6px 0 2px" }}>{p.name}</h1>
+      <section className="poster" style={{ "--t1": TYPE_COLOR[p.types[0]], "--t2": TYPE_COLOR[p.types[1] ?? p.types[0]] } as React.CSSProperties}>
+        <span className="bigdex" aria-hidden="true">{padDex(p.dex).replace("#", "")}</span>
+        <div className="poster-head">
+          <div className="label">{padDex(p.dex)} · {gen?.label} · {gen?.name}</div>
+          <h1>{p.name}</h1>
           <div className="muted">{p.genus}{p.nameEn !== p.speciesName ? ` · En inglés: ${p.nameEn}` : ""}</div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={artworkUrl(p.id)} alt={p.name} width={280} height={280} style={{ margin: "10px auto", display: "block" }} />
-          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 12 }}>
+          <div style={{ display: "flex", gap: 8, margin: "14px 0", flexWrap: "wrap" }} className="poster-types">
             {p.types.map((t) => <TypeBadge key={t} type={t} />)}
+            {p.legendary && <span className="pill teal">Legendario</span>}
+            {p.mythical && <span className="pill teal">Singular</span>}
+            {p.mega && <span className="pill teal">Megaevolución</span>}
           </div>
-          {(p.legendary || p.mythical || p.mega) && (
-            <div style={{ marginBottom: 12 }}>
-              {p.legendary && <span className="pill teal">Legendario</span>} {p.mythical && <span className="pill teal">Singular</span>} {p.mega && <span className="pill teal">Megaevolución</span>}
-            </div>
-          )}
-          {p.description && <p style={{ fontStyle: "italic" }}>“{p.description}”</p>}
-          <hr className="divider" />
-          <div className="grid" style={{ gridTemplateColumns: "repeat(2, 1fr)", textAlign: "left" }}>
-            <div><div className="muted small">Altura</div><b>{p.height.toLocaleString("es")} m</b></div>
-            <div><div className="muted small">Peso</div><b>{p.weight.toLocaleString("es")} kg</b></div>
-            <div><div className="muted small">Género</div><b>{genderText(p.genderRate)}</b></div>
-            <div><div className="muted small">Ratio de captura</div><b>{p.captureRate}</b></div>
+          {p.description && <p style={{ fontStyle: "italic", maxWidth: 520, margin: 0 }}>“{p.description}”</p>}
+          <div className="facts">
+            <div className="fact"><span>Altura</span><b>{p.height.toLocaleString("es")} m</b></div>
+            <div className="fact"><span>Peso</span><b>{p.weight.toLocaleString("es")} kg</b></div>
+            <div className="fact"><span>Género</span><b>{genderText(p.genderRate)}</b></div>
+            <div className="fact"><span>Captura</span><b>{p.captureRate}</b></div>
           </div>
           {p.forms.length > 1 && (
-            <>
-              <hr className="divider" />
-              <div className="muted small" style={{ marginBottom: 8 }}>Formas</div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-                {p.forms.map((f) => (
-                  <Link key={f.id} href={`/pokedex/${f.id}`} className={`chip ${f.id === p.id ? "active" : ""}`}>{f.name}</Link>
-                ))}
-              </div>
-            </>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 16 }}>
+              {p.forms.map((f) => (
+                <Link key={f.id} href={`/pokedex/${f.id}`} className={`chip ${f.id === p.id ? "active" : ""}`}>{f.name}</Link>
+              ))}
+            </div>
           )}
-        </section>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
+      </section>
 
-        <div className="grid">
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
           <section className="panel panel-pad">
             <h2 className="section-title">Estadísticas base</h2>
             {(Object.keys(STAT_LABEL) as (keyof typeof STAT_LABEL)[]).map((k) => (
-              <div key={k} style={{ display: "grid", gridTemplateColumns: "90px 40px 1fr", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <div key={k} className="stat-row">
                 <span className="muted small">{STAT_LABEL[k]}</span>
                 <b>{p.stats[k]}</b>
-                <div style={{ background: "var(--input)", borderRadius: 4, height: 10, overflow: "hidden", border: "1px solid var(--border)" }}>
-                  <div style={{ width: `${Math.min(100, (p.stats[k] / 200) * 100)}%`, height: "100%", background: statColor(p.stats[k]) }} />
-                </div>
+                <div className="bar"><div style={{ width: `${Math.min(100, (p.stats[k] / 200) * 100)}%`, background: statColor(p.stats[k]) }} /></div>
               </div>
             ))}
-            <div style={{ display: "grid", gridTemplateColumns: "90px 40px 1fr", gap: 10, marginTop: 4 }}>
-              <span className="muted small">Total</span><b style={{ color: "var(--gold)" }}>{total}</b>
+            <div className="stat-row" style={{ marginTop: 4 }}>
+              <span className="muted small">Total</span><b className="grad-text" style={{ fontWeight: 800 }}>{total}</b>
             </div>
           </section>
 
@@ -143,7 +136,7 @@ export default async function PokemonPage({ params }: Params) {
               defense[k].length ? (
                 <div key={k} style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
                   <span style={{ width: 120 }} className="small">
-                    <b style={{ color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--teal)" }}>×{formatMultiplier(Number(k))}</b>{" "}
+                    <b style={{ color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--ok)" }}>×{formatMultiplier(Number(k))}</b>{" "}
                     <span className="muted">{k === "4" ? "Muy débil" : k === "2" ? "Débil" : k === "0" ? "Inmune" : k === "0.25" ? "Muy resistente" : "Resistente"}</span>
                   </span>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{defense[k].map((t) => <TypeBadge key={t} type={t} small />)}</div>
@@ -151,7 +144,6 @@ export default async function PokemonPage({ params }: Params) {
               ) : null,
             )}
           </section>
-        </div>
       </div>
 
       <section className="panel panel-pad" style={{ marginTop: 14 }}>

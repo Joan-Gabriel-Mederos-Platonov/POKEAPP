@@ -27,21 +27,30 @@ export default async function HomePage() {
 
   return (
     <main className="container">
-      <div className="label">Poke KBT</div>
-      <h1 style={{ margin: "6px 0 6px" }}>Hola, {me?.display_name ?? "entrenador"}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>La web privada de Pokémon del equipo KBT. {pokemonCount()} Pokémon y formas, de Kanto a Paldea.</p>
+      <section className="panel hero">
+        <div className="label">Poke KBT · Equipo KBT</div>
+        <h1 style={{ margin: "10px 0 8px", fontSize: "clamp(2rem, 5vw, 3rem)" }}>Hola, <span className="grad-text">{me?.display_name ?? "entrenador"}</span></h1>
+        <p className="muted" style={{ margin: 0, maxWidth: 560 }}>La web privada de Pokémon del equipo KBT. <b style={{ color: "var(--text)" }} className="mono">{pokemonCount()}</b> Pokémon y formas, de Kanto a Paldea.</p>
+        <div style={{ display: "flex", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
+          <Link href="/pokedex" className="btn btn-gold">Abrir la Pokédex</Link>
+          <Link href="/tipos" className="btn">Tabla de tipos</Link>
+        </div>
+      </section>
 
-      <h2 className="section-title" style={{ marginTop: 28 }}>Secciones</h2>
+      <h2 className="section-title">Secciones</h2>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}>
-        {SECTIONS.map((s) =>
+        {SECTIONS.map((s, i) =>
           s.ready && s.href ? (
-            <Link key={s.title} href={s.href} className="card">
+            <Link key={s.title} href={s.href} className="card section-card">
+              <span className="num">{String(i + 1).padStart(2, "0")}</span>
+              <span className="go" aria-hidden="true">→</span>
               <h3>{s.title}</h3>
               <p className="muted small" style={{ marginBottom: 0 }}>{s.text}</p>
             </Link>
           ) : (
-            <div key={s.title} className="card" style={{ opacity: 0.6 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div key={s.title} className="card section-card" style={{ opacity: 0.55 }}>
+              <span className="num">{String(i + 1).padStart(2, "0")}</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <h3>{s.title}</h3><span className="pill">Próximamente</span>
               </div>
               <p className="muted small" style={{ marginBottom: 0 }}>{s.text}</p>

@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import { Barlow, Marcellus } from "next/font/google";
+import { JetBrains_Mono, Manrope, Sora } from "next/font/google";
 import "./globals.css";
 import { getViewer } from "@/lib/auth";
 import Link from "next/link";
 import Header from "@/components/Header";
 
-const serif = Marcellus({ subsets: ["latin"], weight: "400", variable: "--font-serif" });
-const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
+const display = Sora({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
+const body = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-mono" });
 
 export const dynamic = "force-dynamic";
+
+export const viewport = { themeColor: "#0c0b14" };
 
 export const metadata: Metadata = {
   title: { default: "Poke KBT", template: "%s · Poke KBT" },
@@ -22,7 +25,7 @@ const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.docum
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { member, adminView, flags, access } = await getViewer();
   return (
-    <html lang="es" className={`${serif.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
