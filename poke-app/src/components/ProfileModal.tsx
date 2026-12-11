@@ -1,10 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { PHRASE_MAX, TAG_COLORS, TAG_MAX, type Profile } from "@/lib/profile";
+import { BIO_MAX, TAG_COLORS, TAG_MAX, type Profile } from "@/lib/profile";
 import { TYPES, spriteUrl } from "@/lib/pokemon";
-import { changePassword, removeAvatar, saveDreamTeam, saveProfile, saveTag, signOut, uploadAvatar, type ActionResult } from "@/app/perfil/actions";
+import { memberApi, type ApiResult } from "@/lib/client-api";
+
+type ActionResult = { ok: boolean; message: string };
+const toResult = (r: ApiResult): ActionResult => ({ ok: r.ok, message: (r.ok ? r.message : r.error) ?? "" });
+const call = async (action: string, data: Record<string, unknown> = {}) => toResult(await memberApi(action, data));
 import Avatar, { Tag } from "./Avatar";
 import PokemonPicker, { pokemonName } from "./PokemonPicker";
 
@@ -52,11 +56,10 @@ function ProfileTab({ profile }: { profile: Profile }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
   const [displayName, setDisplayName] = useState(profile.display_name);
-  const [phrase, setPhrase] = useState(profile.phrase ?? "");
+  const [phrase, setPhrase] = useState(profile.bio ?? "");
   const [favPokemon, setFavPokemon] = useState(profile.favorite_pokemon);
   const [favType, setFavType] = useState(profile.favorite_type ?? "");
   const [avatarPokemon, setAvatarPokemon] = useState(profile.avatar_pokemon);
-  const fileRef = useRef<HTMLInputElement>(null);
   const preview = { ...profile, avatar_pokemon: avatarPokemon, favorite_pokemon: favPokemon };
 
   const run = (fn: () => Promise<ActionResult>) => start(async () => { const r = await fn(); setResult(r); if (r.ok) router.refresh(); });
@@ -67,21 +70,12 @@ function ProfileTab({ profile }: { profile: Profile }) {
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><Avatar profile={preview} size={96} /></div>
         <h3 style={{ color: "var(--text)" }}>Foto de perfil</h3>
         <p className="muted small" style={{ margin: "6px 0 14px" }}>
-          Se ve en tu ficha, en las salas y en los combates. Si no eliges ninguna, se usa tu Pokémon favorito.
+          Elige un Pokémon como foto. Si no eliges ninguno, se usa tu Pokémon favorito. Pronto podrás subir tu propia imagen.
         </p>
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          const fd = new FormData();
-          fd.set("file", f);
-          run(() => uploadAvatar(fd));
-          e.target.value = "";
-        }} />
         <div className="row" style={{ marginBottom: 10 }}>
-          <button className="btn" disabled={pending} onClick={() => fileRef.current?.click()}>Subir imagen</button>
           <PokemonPicker value={avatarPokemon} onChange={setAvatarPokemon} placeholder="Elegir Pokémon…" />
         </div>
-        <button className="btn btn-block" disabled={pending} onClick={() => { setAvatarPokemon(null); run(removeAvatar); }}>Quitar</button>
+        <button className="btn btn-block" disabled={pending} onClick={() => setAvatarPokemon(null)}>Quitar</button>
       </div>
 
       <div className="field">
@@ -89,8 +83,8 @@ function ProfileTab({ profile }: { profile: Profile }) {
         <input className="input" value={displayName} maxLength={24} onChange={(e) => setDisplayName(e.target.value)} />
       </div>
       <div className="field">
-        <label>Tu frase ({phrase.length}/{PHRASE_MAX})</label>
-        <input className="input" value={phrase} maxLength={PHRASE_MAX} onChange={(e) => setPhrase(e.target.value)} placeholder="Algo que te represente" />
+        <label>Tu frase ({phrase.length}/{BIO_MAX})</label>
+        <input className="input" value={phrase} maxLength={BIO_MAX} onChange={(e) => setPhrase(e.target.value)} placeholder="Algo que te represente" />
       </div>
       <div className="row">
         <div className="field">
@@ -106,8 +100,8 @@ function ProfileTab({ profile }: { profile: Profile }) {
         </select>
       </div>
       <Feedback result={result} />
-      <button className="btn btn-gold btn-block" disabled={pending} onClick={() => run(() => saveProfile({
-        display_name: displayName, phrase, favorite_pokemon: favPokemon, favorite_type: favType || null, avatar_pokemon: avatarPokemon,
+      <button className="btn btn-gold btn-block" disabled={pending} onClick={() => run(() => call("profile", {
+        display_name: displayName, bio: phrase, favorite_pokemon: favPokemon, favorite_type: favType || null, avatar_pokemon: avatarPokemon,
       }))}>
         {pending ? "Guardando…" : "Guardar perfil"}
       </button>
@@ -146,8 +140,8 @@ function TagTab({ profile }: { profile: Profile }) {
       </div>
       <Feedback result={result} />
       <div className="row">
-        <button className="btn btn-gold" disabled={pending} onClick={() => run(() => saveTag(text, color))}>Guardar etiqueta</button>
-        <button className="btn" disabled={pending} onClick={() => { setText(""); run(() => saveTag(null, null)); }}>Quitar</button>
+        <button className="btn btn-gold" disabled={pending} onClick={() => run(() => call("tag", { text, color }))}>Guardar etiqueta</button>
+        <button className="btn" disabled={pending} onClick={() => { setText(""); run(() => call("tag", { text: null })); }}>Quitar</button>
       </div>
     </div>
   );
@@ -191,7 +185,7 @@ function FavoritesTab({ profile }: { profile: Profile }) {
       </div>
       <Feedback result={result} />
       <button className="btn btn-gold btn-block" disabled={pending} onClick={() => start(async () => {
-        const r = await saveDreamTeam(team.filter((x): x is number => x !== null)); setResult(r); if (r.ok) router.refresh();
+        const r = await call("team", { ids: team.filter((x): x is number => x !== null) }); setResult(r); if (r.ok) router.refresh();
       })}>Guardar favoritos</button>
     </div>
   );
@@ -208,7 +202,7 @@ function AccountTab() {
     <form onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
-        const r = await changePassword(current, next, repeat);
+        const r: ActionResult = next !== repeat ? { ok: false, message: "Las contraseñas nuevas no coinciden." } : await call("change_password", { current, password: next });
         setResult(r);
         if (r.ok) { setCurrent(""); setNext(""); setRepeat(""); }
       });
@@ -216,11 +210,11 @@ function AccountTab() {
       <div className="field"><label>Contraseña actual</label><input className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></div>
       <div className="field"><label>Contraseña nueva</label><input className="input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required /></div>
       <div className="field"><label>Repite la contraseña nueva</label><input className="input" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required /></div>
-      <p className="muted small">Mínimo 6 caracteres. Se cerrará la sesión en tus otros dispositivos.</p>
+      <p className="muted small">Entre 6 y 72 caracteres. Se cerrará la sesión en tus otros dispositivos.</p>
       <Feedback result={result} />
       <button className="btn btn-gold btn-block" disabled={pending} type="submit">Cambiar contraseña</button>
       <div style={{ marginTop: 16 }}>
-        <button type="button" className="btn-link" onClick={() => start(() => signOut())}>Cerrar sesión</button>
+        <button type="button" className="btn-link" onClick={() => start(async () => { await memberApi("logout"); window.location.href = "/acceso"; })}>Cerrar sesión</button>
       </div>
     </form>
   );

@@ -1,14 +1,13 @@
 import type { Profile } from "@/lib/profile";
 import { artworkUrl } from "@/lib/pokemon";
 
-export function avatarSrc(p: Pick<Profile, "avatar_url" | "avatar_pokemon" | "favorite_pokemon">) {
-  if (p.avatar_url) return p.avatar_url;
+export function avatarSrc(p: Pick<Profile, "avatar_pokemon" | "favorite_pokemon">) {
   if (p.avatar_pokemon) return artworkUrl(p.avatar_pokemon);
   if (p.favorite_pokemon) return artworkUrl(p.favorite_pokemon);
   return null;
 }
 
-export default function Avatar({ profile, size = 40 }: { profile: Pick<Profile, "avatar_url" | "avatar_pokemon" | "favorite_pokemon" | "display_name">; size?: number }) {
+export default function Avatar({ profile, size = 40 }: { profile: Pick<Profile, "avatar_pokemon" | "favorite_pokemon" | "display_name">; size?: number }) {
   const src = avatarSrc(profile);
   if (!src) {
     return (

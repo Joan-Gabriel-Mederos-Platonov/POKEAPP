@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow, Marcellus } from "next/font/google";
 import "./globals.css";
-import { getSession } from "@/lib/supabase/server";
+import { getMember } from "@/lib/auth";
 import Header from "@/components/Header";
 
 const serif = Marcellus({ subsets: ["latin"], weight: "400", variable: "--font-serif" });
@@ -19,14 +19,14 @@ export const metadata: Metadata = {
 const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
+  const member = await getMember();
   return (
     <html lang="es" className={`${serif.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        {session && <Header profile={session.profile} />}
+        {member && <Header profile={member} />}
         {children}
       </body>
     </html>

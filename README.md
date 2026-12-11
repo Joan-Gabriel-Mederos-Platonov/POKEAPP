@@ -7,30 +7,30 @@ Todo el código de la web está en la carpeta [`poke-app/`](poke-app). Hecha con
 ## Puesta en marcha (una sola vez)
 
 ### 1. Supabase
-1. Entra en [supabase.com](https://supabase.com), crea una cuenta gratis y pulsa **New project** (región recomendada: *West EU*).
-2. Cuando termine de crearse, ve a **SQL Editor → New query**, pega el contenido de [`poke-app/supabase/migrations/0001_base.sql`](poke-app/supabase/migrations/0001_base.sql) y pulsa **Run**. Si lo ejecutaste antes del 11/12/2026, ejecuta también [`poke-app/supabase/migrations/0002_permisos.sql`](poke-app/supabase/migrations/0002_permisos.sql).
-3. Ve a **Authentication → Sign In / Providers** y **desactiva "Allow new users to sign up"**. Así nadie puede crearse una cuenta sin un código tuyo (la web crea las cuentas por su cuenta con la clave secreta).
-4. En la misma página, dentro de **Email**, desactiva **"Confirm email"**.
-5. Ve a **Project Settings → API** y copia: *Project URL*, la clave *anon / public* y la clave *service_role* (secreta).
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
+2. Ve a **SQL Editor → New query**, pega el contenido de [`poke-app/supabase/migrations/0003_miembros.sql`](poke-app/supabase/migrations/0003_miembros.sql) y pulsa **Run**. Se puede ejecutar varias veces.
+3. En **Project Settings → API** copia la *Project URL* y la clave secreta (*service_role* o `sb_secret_…`).
+
+La web no usa Supabase Auth ni la clave pública: solo el servidor habla con la base de datos.
 
 ### 2. Vercel
-1. En [vercel.com](https://vercel.com) pulsa **Add New → Project** e importa este repositorio.
-2. En **Root Directory** pulsa **Edit** y elige la carpeta **`poke-app`**. El *Framework Preset* debe quedar en **Next.js**.
-3. Antes de desplegar, en **Environment Variables** añade:
+1. Importa el repositorio y en **Root Directory** elige **`poke-app`**.
+2. En **Settings → Environment Variables** crea:
 
 | Variable | Valor |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Project URL de Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave *anon / public* |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave *service_role* (no la compartas nunca) |
-| `ADMIN_SETUP_CODE` | Un código secreto que elijas tú para crear la cuenta de administrador |
+| `SUPABASE_URL` | Project URL de Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de Supabase |
+| `ADMIN_PASSWORD` | Tu contraseña de administrador |
+| `MEMBER_SECRET` | Un texto aleatorio de 40 caracteres (genéralo en [1password.com/password-generator](https://1password.com/password-generator)) |
 
-4. Pulsa **Deploy**.
+3. Despliega.
 
-### 3. Primera cuenta de administrador
-1. Abre la web, despliega **Acceso del administrador → Primera configuración**.
-2. Escribe tu `ADMIN_SETUP_CODE`, tu usuario y tu contraseña. Esto solo funciona mientras no exista ningún administrador.
-3. Desde **Admin → Códigos de alta** genera un código para cada miembro. Ellos entran en la web, pulsan **Tengo un código de alta** y se crean su cuenta.
+### 3. Dar de alta a los miembros
+1. Entra en `/admin` (o en la pantalla de acceso, **Acceso del administrador**) con tu `ADMIN_PASSWORD`.
+2. En **Miembros**, escribe el usuario y pulsa **Crear y generar código**. El código (tipo `ABCD-EF23`) vale 7 días y un solo uso.
+3. La persona entra en la web, pulsa **Tengo un código**, escribe su usuario, el código y su contraseña.
+4. Si alguien olvida su contraseña, genérale un código nuevo desde el panel.
 
 ## Desarrollo en local
 

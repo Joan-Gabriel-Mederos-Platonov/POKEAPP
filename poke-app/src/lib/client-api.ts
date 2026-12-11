@@ -1,0 +1,27 @@
+// Poke KBT · src/lib/client-api.ts
+// Llamadas del navegador a las rutas /api de la web.
+export type ApiResult = { ok: boolean; error?: string; message?: string; [k: string]: unknown };
+
+export async function memberApi(action: string, data: Record<string, unknown> = {}): Promise<ApiResult> {
+  try {
+    const res = await fetch("/api/member", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    return (await res.json()) as ApiResult;
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo." };
+  }
+}
+
+export const ADMIN_KEY = "pk_admin";
+export async function adminApi(action: string, data: Record<string, unknown> = {}, password?: string): Promise<ApiResult & { status: number }> {
+  const pw = password ?? (typeof window !== "undefined" ? sessionStorage.getItem(ADMIN_KEY) ?? "" : "");
+  try {
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-admin-password": pw },
+      body: JSON.stringify({ action, ...data }),
+    });
+    return { ...((await res.json()) as ApiResult), status: res.status };
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo.", status: 0 };
+  }
+}

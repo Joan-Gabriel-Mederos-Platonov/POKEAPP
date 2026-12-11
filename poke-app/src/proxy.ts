@@ -1,38 +1,28 @@
-import { createServerClient } from "@supabase/ssr";
+// Poke KBT · src/proxy.ts
+// Puerta de la web privada: sin una cookie de sesión válida solo se ve /acceso.
+// Aquí solo se comprueba la firma y la caducidad (rápido, sin base de datos);
+// cada página comprueba después en el servidor que la persona sigue siendo miembro.
 import { NextResponse, type NextRequest } from "next/server";
-import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/env";
+import { SESSION_COOKIE, readSessionToken } from "@/lib/security";
 
-const PUBLIC_PATHS = ["/acceso"];
+// /admin tiene su propia contraseña y /api comprueba permisos en cada ruta
+const PUBLIC = ["/acceso", "/admin", "/api/"];
 
-/** Web privada: sin sesión de miembro solo se puede ver la pantalla de acceso. */
-export async function proxy(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : p + "/"))) return NextResponse.next();
 
-  if (!isSupabaseConfigured) {
-    return isPublic ? NextResponse.next() : NextResponse.redirect(new URL("/acceso", request.url));
+  let valid = false;
+  try {
+    valid = readSessionToken(request.cookies.get(SESSION_COOKIE)?.value) !== null;
+  } catch {
+    valid = false; // falta MEMBER_SECRET: la pantalla de acceso lo explica
   }
+  if (valid) return NextResponse.next();
 
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (toSet) => {
-        toSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user && !isPublic) {
-    const url = new URL("/acceso", request.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
-  }
-  return response;
+  const url = new URL("/acceso", request.url);
+  if (pathname !== "/") url.searchParams.set("next", pathname);
+  return NextResponse.redirect(url);
 }
 
 export const config = {

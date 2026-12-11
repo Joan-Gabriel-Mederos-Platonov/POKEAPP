@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient, getSession } from "@/lib/supabase/server";
-import type { Profile } from "@/lib/profile";
+import { getMember } from "@/lib/auth";
+import { db } from "@/lib/supabase";
+import { PUBLIC_COLUMNS, type Profile } from "@/lib/profile";
 import { spriteUrl, type TypeId } from "@/lib/pokemon";
 import Avatar, { Tag } from "@/components/Avatar";
 import TypeBadge from "@/components/TypeBadge";
@@ -20,15 +21,14 @@ const SECTIONS = [
 ];
 
 export default async function HomePage() {
-  const session = await getSession();
-  if (!session) redirect("/acceso");
-  const supabase = await createClient();
-  const { data: members } = await supabase.from("profiles").select("*").order("created_at");
+  const me = await getMember();
+  if (!me) redirect("/acceso");
+  const { data: members } = await db().from("members").select(PUBLIC_COLUMNS).not("pw_hash", "is", null).order("created_at");
 
   return (
     <main className="container">
       <div className="label">Poke KBT</div>
-      <h1 style={{ margin: "6px 0 6px" }}>Hola, {session.profile.display_name}</h1>
+      <h1 style={{ margin: "6px 0 6px" }}>Hola, {me.display_name}</h1>
       <p className="muted" style={{ marginTop: 0 }}>La web privada de Pokémon del equipo KBT. {pokemonCount()} Pokémon y formas, de Kanto a Paldea.</p>
 
       <h2 className="section-title" style={{ marginTop: 28 }}>Secciones</h2>
@@ -52,13 +52,13 @@ export default async function HomePage() {
 
       <h2 className="section-title" style={{ marginTop: 34 }}>Miembros ({members?.length ?? 0})</h2>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-        {(members as Profile[] | null)?.map((m) => (
+        {(members as unknown as Profile[] | null)?.map((m) => (
           <div key={m.id} className="card">
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <Avatar profile={m} size={56} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700 }}>{m.display_name} <Tag text={m.tag_text} color={m.tag_color} /></div>
-                {m.phrase && <div className="muted small" style={{ fontStyle: "italic" }}>“{m.phrase}”</div>}
+                {m.bio && <div className="muted small" style={{ fontStyle: "italic" }}>“{m.bio}”</div>}
                 {m.favorite_type && <div style={{ marginTop: 4 }}><TypeBadge type={m.favorite_type as TypeId} small /></div>}
               </div>
             </div>
