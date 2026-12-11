@@ -6,6 +6,7 @@ import { adminGuard, TOO_MANY } from "@/lib/guard";
 import { ok, fail, readJson, serverError } from "@/lib/api";
 import { ADMIN_VIEW_COOKIE, CODE_DAYS, createAdminViewToken, hashCode, newCode, sessionCookieOptions } from "@/lib/security";
 import { getFlags, setFlag } from "@/lib/flags";
+import { removeLarge } from "@/lib/avatar";
 import { TAG_COLORS, USERNAME_RE, sanitizeName, sanitizeTag, validColor } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
@@ -119,12 +120,14 @@ export async function POST(req: Request) {
     }
 
     if (action === "clear_profile") {
-      const { error } = await db().from("members").update({ bio: null, tag_text: null, tag_color: null, avatar_pokemon: null }).eq("id", id);
+      await removeLarge(id);
+      const { error } = await db().from("members").update({ bio: null, tag_text: null, tag_color: null, avatar_pokemon: null, avatar: null, avatar_v: null }).eq("id", id);
       if (error) throw error;
       return ok({ message: "Frase, etiqueta y foto borradas." });
     }
 
     if (action === "remove_member") {
+      await removeLarge(id);
       const { error } = await db().from("members").delete().eq("id", id);
       if (error) throw error;
       return ok({ message: "Miembro eliminado." });

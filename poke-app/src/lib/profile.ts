@@ -10,13 +10,14 @@ export type Profile = {
   favorite_pokemon: number | null;
   favorite_type: string | null;
   avatar_pokemon: number | null;
+  avatar_v: number | null;
   tag_text: string | null;
   tag_color: string | null;
   dream_team: number[];
   created_at: string;
 };
 
-export const PUBLIC_COLUMNS = "id, username, display_name, bio, favorite_pokemon, favorite_type, avatar_pokemon, tag_text, tag_color, dream_team, created_at";
+export const PUBLIC_COLUMNS = "id, username, display_name, bio, favorite_pokemon, favorite_type, avatar_pokemon, avatar_v, tag_text, tag_color, dream_team, created_at";
 
 export const TAG_COLORS = ["#ff5a4e", "#ffd447", "#2ee6d6", "#8b5cf6", "#5aa9ff", "#5fd38d", "#f59e3b", "#f472b6", "#e5e7eb", "#334155"];
 export const BIO_MAX = 60;
