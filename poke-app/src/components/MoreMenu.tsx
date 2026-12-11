@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_KEY, adminApi } from "@/lib/client-api";
 
-const SOON = ["Movimientos", "Objetos y estados", "Regiones", "Combates", "Nuzlocke", "Retos", "Competitivo", "Hackroms"];
+const SOON = ["Regiones", "Combates", "Nuzlocke", "Retos", "Competitivo", "Hackroms"];
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> };
 
@@ -50,6 +50,9 @@ export default function MoreMenu() {
           <div className="more-nav">
             <Link href="/" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Inicio</Link>
             <Link href="/pokedex" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Pokédex</Link>
+            <Link href="/movimientos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Movimientos</Link>
+            <Link href="/objetos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Objetos</Link>
+            <Link href="/estados" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Estados, climas y campos</Link>
             <Link href="/tipos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Tabla de tipos</Link>
             <hr />
           </div>
