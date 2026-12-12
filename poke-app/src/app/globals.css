@@ -338,11 +338,11 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
   /* Barra en 2 filas: arriba marca, Más e iconos; abajo todas las secciones, desplazables */
   .header-inner { flex-wrap: wrap; gap: 8px 6px; padding: 8px 12px 6px; padding-top: calc(8px + env(safe-area-inset-top)); min-height: 0; }
   .brand-text { font-size: 1.3rem; }
-  .header-inner > .more { margin-left: auto; }
+  .header-inner > .more-pair { margin-left: auto; }
   .nav { order: 3; flex: 1 0 100%; padding: 0 0 2px; gap: 2px; }
   .nav a { height: 38px; padding: 0 10px; font-size: .92rem; }
   .nav-wide, .nav-more { display: inline-flex !important; }
-  .more-links { display: none; }
+  .more-sections { display: none; }
   .more-btn { padding: 0 11px; }
   .more-menu { position: fixed; left: 12px; right: 12px; top: 56px; max-height: calc(100vh - 80px); overflow-y: auto; }
   .header-actions { gap: 6px; }
@@ -1591,3 +1591,11 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .pv-shiny { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pv-hunt { display: flex; flex-direction: column; align-items: center; gap: 2px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--yellow) 55%, transparent)); }
 .pixelated-blur { image-rendering: pixelated; filter: blur(1.5px) saturate(1.2); }
+
+/* Dos desplegables: «Más» (secciones, tres columnas) y «Apps» (ajustes) */
+.more-pair { display: flex; gap: 8px; flex: none; }
+.more-menu-wide { width: min(560px, 92vw); min-width: 0; padding: 10px 8px 8px; }
+.more-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 4px; }
+.more-cols .more-head { padding-top: 4px; }
+.more-cols .more-item { padding: 7px 10px; font-size: .88rem; }
+@media (min-width: 1700px) { .more-cols .more-wide { display: none; } }
