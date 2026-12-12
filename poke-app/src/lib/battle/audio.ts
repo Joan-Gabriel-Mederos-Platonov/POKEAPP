@@ -189,3 +189,21 @@ export function audioKit() {
   if (!ctx || ctx.state !== "running" || !master || !noise) return null;
   return { ctx, out: master, noise };
 }
+
+// ---- Gritos de los Pokémon ----
+// Se cargan en el momento desde el repositorio PokeAPI/cries (no se guardan en nuestro repositorio).
+// Los gritos son de Nintendo / Game Freak; ver los créditos de la web.
+const CRIES = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest";
+let cryEl: HTMLAudioElement | null = null;
+/** Reproduce el grito del Pokémon (número de Pokédex). Devuelve false si no suena (sin sonido, sin id…). */
+export function playCry(dexId: number): boolean {
+  if (!dexId || typeof Audio === "undefined" || !soundEnabled()) return false;
+  try {
+    cryEl?.pause();
+    const a = new Audio(`${CRIES}/${dexId}.ogg`);
+    a.volume = 0.5;
+    cryEl = a;
+    a.play().catch(() => {});
+    return true;
+  } catch { return false; }
+}

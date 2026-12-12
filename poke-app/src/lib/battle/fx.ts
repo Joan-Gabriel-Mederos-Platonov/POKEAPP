@@ -8,7 +8,7 @@ export type Fx =
   | { id: number; kind: "move"; from: Side; to: Side; move: string; miss: boolean; ms: number }
   | { id: number; kind: "prepare"; from: Side; to: Side; move: string; ms: number }
   | { id: number; kind: "hit" | "heal"; side: Side; pct: number; effect: string; from?: Side; ms: number }
-  | { id: number; kind: "faint" | "switch"; side: Side; ms: number }
+  | { id: number; kind: "faint" | "switch"; side: Side; dexId: number; ms: number }
   | { id: number; kind: "status"; side: Side; status: string; ms: number }
   | { id: number; kind: "cant"; side: Side; reason: string; ms: number }
   | { id: number; kind: "boost"; side: Side; up: boolean; ms: number }
@@ -17,6 +17,7 @@ export type Fx =
 const sideOf = (ident: string): Side => (ident.trim().startsWith("p2") ? "p2" : "p1");
 const foe = (s: Side): Side => (s === "p1" ? "p2" : "p1");
 
+const activeMon = (st: BState, side: Side) => { const k = st.active[side]; return k ? st.mons[side][k] : null; };
 function hpPct(state: BState, side: Side) {
   const k = state.active[side];
   const m = k ? state.mons[side][k] : null;
@@ -50,8 +51,8 @@ export function fxFor(line: string, id: number, state: BState, prev: BState): Fx
       const of = parts.find((p) => p.startsWith("[of]"));
       return { id, kind: cmd === "-damage" ? "hit" : "heal", side, pct, effect: effectOf(tags), from: of ? sideOf(of.slice(4)) : undefined, ms: 600 };
     }
-    case "faint": return { id, kind: "faint", side: sideOf(a), ms: 800 };
-    case "switch": case "drag": return { id, kind: "switch", side: sideOf(a), ms: 900 };
+    case "faint": { const side = sideOf(a); return { id, kind: "faint", side, dexId: activeMon(prev, side)?.dexId ?? 0, ms: 800 }; }
+    case "switch": case "drag": { const side = sideOf(a); return { id, kind: "switch", side, dexId: activeMon(state, side)?.dexId ?? 0, ms: 900 }; }
     case "-status": return { id, kind: "status", side: sideOf(a), status: b, ms: 700 };
     case "cant": return { id, kind: "cant", side: sideOf(a), reason: toId(b.replace(/^(move|ability):\s*/, "")), ms: 700 };
     case "-activate": return toId(b) === "confusion" ? { id, kind: "cant", side: sideOf(a), reason: "confused", ms: 700 } : null;

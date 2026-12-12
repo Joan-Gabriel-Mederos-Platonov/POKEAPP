@@ -71,6 +71,7 @@ export default function MoreMenu() {
           ) : (
             <Link href="/admin" className="more-item" role="menuitem" onClick={() => setOpen(false)}>⚙ Abrir gestión</Link>
           )}
+          <Link href="/creditos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>♡ Créditos</Link>
           {!standalone && <hr />}
           {!standalone && <button className="more-item" role="menuitem" onClick={async () => {
             if (install) { setOpen(false); await install.prompt(); setInstall(null); } else setHowto(!howto);
