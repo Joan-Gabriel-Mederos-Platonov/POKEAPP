@@ -7,12 +7,16 @@ import Header from "@/components/Header";
 import PwaSetup from "@/components/PwaSetup";
 import Walker from "@/components/Walker";
 import { db } from "@/lib/supabase";
+import { cached } from "@/lib/ttl-cache";
 
 // Favoritos de los miembros para el Pokémon que pasea (si falla, simplemente no sale ninguno)
 async function otherFavorites(): Promise<{ key: string; id: number; name: string }[]> {
   try {
-    const { data } = await db().from("members").select("id, display_name, favorite_pokemon").not("favorite_pokemon", "is", null).limit(60);
+    return await cached("favorites", 5 * 60_000, async () => {
+    const { data, error } = await db().from("members").select("id, display_name, favorite_pokemon").not("favorite_pokemon", "is", null).limit(60);
+    if (error) throw error;
     return (data ?? []).map((r: { id: string; display_name: string; favorite_pokemon: number }) => ({ key: r.id, id: r.favorite_pokemon, name: r.display_name }));
+    });
   } catch { return []; }
 }
 

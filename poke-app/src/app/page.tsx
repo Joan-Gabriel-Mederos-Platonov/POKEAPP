@@ -188,7 +188,7 @@ export default async function HomePage() {
   };
 
   const card = (s: Section) => (
-    <Link key={s.id} href={s.href} className="card pv-card">
+    <Link key={s.id} prefetch={false} href={s.href} className="card pv-card">
       <div className="pv-head"><h3>{s.title}</h3><span className="go" aria-hidden="true">→</span></div>
       <p className="small muted pv-text">{s.text}</p>
       <div className="pv-body">{preview[s.id]?.body}</div>
@@ -208,7 +208,7 @@ export default async function HomePage() {
             <a href="#miembros" className="chip">Miembros</a>
           </nav>
         </div>
-        <Link href={`/pokedex/${d.pokemon.id}`} className="panel daily">
+        <Link prefetch={false} href={`/pokedex/${d.pokemon.id}`} className="panel daily">
           <div className="daily-text">
             <span className="pill teal">Pokémon del día</span>
             <b className="daily-name">{d.pokemon.name}</b>

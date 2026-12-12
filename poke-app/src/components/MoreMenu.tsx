@@ -66,7 +66,7 @@ export default function MoreMenu() {
               <div key={g.id} className={g.items.every((i) => i.place === "wide") ? "more-group more-wide" : "more-group"}>
                 <div className="more-head">{g.title}</div>
                 {g.items.map((l) => (
-                  <Link key={l.href} href={l.href} className={`more-item${l.place === "wide" ? " more-wide" : ""}`} role="menuitem" onClick={() => setOpen(false)}>{l.title}</Link>
+                  <Link key={l.href} prefetch={false} href={l.href} className={`more-item${l.place === "wide" ? " more-wide" : ""}`} role="menuitem" onClick={() => setOpen(false)}>{l.title}</Link>
                 ))}
               </div>
             ))}

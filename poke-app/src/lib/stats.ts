@@ -2,6 +2,7 @@
 // Estadísticas de combates entre miembros. Se calculan a partir de battle_results (un resumen por combate
 // terminado que se queda aunque la tabla battles se limpie). Pensado para reutilizarlo: el ranking, el perfil y los logros.
 import "server-only";
+import { cached } from "./ttl-cache";
 import { db, fetchAll } from "./supabase";
 
 export type ResultRow = {
@@ -68,8 +69,11 @@ async function tournamentWins(): Promise<Map<string, number>> {
 
 /** Estadísticas de todos los miembros que han combatido. */
 export async function getAllStats(): Promise<{ stats: Map<string, MemberStats>; rows: ResultRow[] }> {
-  const rows = await fetchAll<ResultRow>("battle_results", "*", "finished_at");
-  return { stats: computeStats(rows, await tournamentWins()), rows };
+  // Caché de 20 s: es la consulta más pesada (todos los combates) y la piden todos los que abren el ranking
+  return cached("all-stats", 20_000, async () => {
+    const rows = await fetchAll<ResultRow>("battle_results", "*", "finished_at");
+    return { stats: computeStats(rows, await tournamentWins()), rows };
+  });
 }
 
 const EMPTY = (id: string): MemberStats => ({ id, games: 0, wins: 0, losses: 0, ties: 0, rate: 0, streak: 0, bestStreak: 0, top: [], tournamentsWon: 0, lastPlayed: null });
