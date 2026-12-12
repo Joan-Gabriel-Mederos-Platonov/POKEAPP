@@ -337,7 +337,7 @@ export class PokemonSprite {
 		this.isFrontSprite = isFrontSprite;
 		if (spriteData) {
 			this.sp = spriteData;
-			this.$el = $(`<img src="${spriteData.url}" alt="" draggable="false" class="sd-mon${spriteData.pixelated ? ' pixelated' : ''}" style="display:none;position:absolute" />`);
+			this.$el = spriteData.rawHTML ? $(spriteData.rawHTML) : $(`<img src="${spriteData.url}" alt="" draggable="false" class="sd-mon${spriteData.pixelated ? ' pixelated' : ''}" style="display:none;position:absolute" />`);
 		} else {
 			this.sp = { w: 0, h: 0, url: '' };
 			this.$el = $();

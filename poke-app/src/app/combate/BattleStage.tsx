@@ -7,8 +7,28 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { BState, Side } from "@/lib/battle/protocol";
 import type { Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
+import $ from "jquery";
 import { backSpriteUrl, battleSpriteUrl, spriteUrl } from "@/lib/pokemon";
 import type { BattleScene, PokemonSprite, SpriteData } from "@/lib/battle/sd/scene";
+
+// Colores de las pantallas de campo (como en Showdown)
+const SCREEN_STYLE: Record<string, string> = {
+  auroraveil: "background:#88EEFF;border:1px solid #55BBCC",
+  reflect: "background:#EEEEEE;border:1px solid #888",
+  lightscreen: "background:#CCCC00;border:1px solid #AA0",
+  safeguard: "background:#DD88DD;border:1px solid #A6A",
+  mist: "background:#AACCFF;border:1px solid #57C",
+};
+const SCREEN_Z: Record<string, number> = { auroraveil: -14, reflect: -17, lightscreen: -20, safeguard: -23, mist: -27 };
+// Trampas del suelo: imagen, posición (x, y respecto al lado) y escala, igual que en Showdown
+const HAZARD_PIECES: Record<string, { img: string; x: number; y: number; scale: number; opacity: number }[]> = {
+  stealthrock: [{ img: "rock1.png", x: 40, y: -10, scale: 0.3, opacity: 0.95 }, { img: "rock2.png", x: 20, y: -40, scale: 0.3, opacity: 0.95 }, { img: "rock1.png", x: -30, y: -20, scale: 0.3, opacity: 0.95 }, { img: "rock2.png", x: -10, y: -30, scale: 0.3, opacity: 0.95 }],
+  spikes: [{ img: "caltrop.png", x: 25, y: -40, scale: 0.4, opacity: 1 }, { img: "caltrop.png", x: -30, y: -45, scale: 0.4, opacity: 1 }, { img: "caltrop.png", x: -50, y: -40, scale: 0.4, opacity: 1 }],
+  toxicspikes: [{ img: "poisoncaltrop.png", x: -5, y: -40, scale: 0.4, opacity: 1 }, { img: "poisoncaltrop.png", x: 15, y: -35, scale: 0.4, opacity: 1 }],
+  stickyweb: [{ img: "web.png", x: -15, y: -35, scale: 0.8, opacity: 0.6 }],
+  gmaxsteelsurge: [{ img: "greenmetal1.png", x: 30, y: -20, scale: 0.8, opacity: 0.8 }, { img: "greenmetal2.png", x: -35, y: -15, scale: 0.8, opacity: 0.8 }],
+};
+const STATUS_TINT: Record<string, string> = { brn: "sepia(1) saturate(4) hue-rotate(-30deg) brightness(.95)", psn: "sepia(1) saturate(3) hue-rotate(235deg) brightness(.9)", tox: "sepia(1) saturate(3) hue-rotate(235deg) brightness(.9)", par: "sepia(1) saturate(5) hue-rotate(5deg) brightness(1.1)", slp: "grayscale(.7) brightness(.7)", frz: "sepia(1) saturate(3) hue-rotate(150deg) brightness(1.15)" };
 
 type SdModule = typeof import("@/lib/battle/sd/scene") & { moves: typeof import("@/lib/battle/sd/moves").BattleMoveAnims };
 let sdPromise: Promise<SdModule> | null = null;
@@ -45,6 +65,8 @@ function spriteData(dexId: number, back: boolean): Promise<SpriteData> {
   return p;
 }
 
+const $div = (html: string) => $(html);
+const $img = (url: string) => $(`<img src="${url}" alt="" />`);
 const STATUS_TEXT: Record<string, string> = { brn: "Quemado", psn: "Envenenado", tox: "Gravemente envenenado", par: "Paralizado", slp: "Dormido", frz: "Congelado" };
 const activeMon = (state: BState, side: Side) => {
   const k = state.active[side];
@@ -134,6 +156,44 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
       makeSprite(side, state).then((rec) => { if (rec && !rec.sprite.$el.is(":animated") && rec.sprite.$el.css("display") === "none") rec.sprite.place(); });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, ready, busy]);
+
+  // Trampas y pantallas que se quedan en el campo (Trampa Rocas, Púas, Reflejo…)
+  const field = useRef<Record<string, unknown[]>>({});
+  useEffect(() => {
+    const sc = scene.current, mod = sd.current;
+    if (!ready || !sc || !mod) return;
+    const want = new Set<string>();
+    for (const side of ["p1", "p2"] as Side[]) for (const id of state.hazards[side]) want.add(`${side}:${id}`);
+    for (const key of Object.keys(field.current)) {
+      if (!want.has(key)) { (field.current[key] as { remove(): void }[]).forEach((e) => e.remove()); delete field.current[key]; }
+    }
+    for (const key of want) {
+      if (field.current[key]) continue;
+      const [side, id] = key.split(":") as [Side, string];
+      const far = side === "p2", z = far ? 200 : 0, k = far ? 1 : -1;
+      const els: { remove(): void }[] = [];
+      const add = (data: SpriteData, pos: { x: number; y: number; z: number; scale?: number; xscale?: number; yscale?: number; opacity: number }) => {
+        const el = (SCREEN_STYLE[id] ? $div(data.rawHTML!) : $img(data.url!));
+        el.css({ display: "block", position: "absolute", pointerEvents: "none", ...sc.pos(pos, data) });
+        sc.$sprites[far ? 1 : 0].append(el);
+        els.push(el);
+        return el;
+      };
+      if (SCREEN_STYLE[id]) add({ rawHTML: `<div style="${SCREEN_STYLE[id]};display:none;position:absolute"></div>`, w: 100, h: 50 }, { x: 0, y: 0, z: z + k * SCREEN_Z[id], opacity: 0.35 });
+      else for (const pc of HAZARD_PIECES[id] ?? []) { const fxd = mod.BattleEffects[pc.img.replace(".png", "")]; if (fxd) add(fxd, { x: far ? -pc.x : pc.x, y: pc.y, z, scale: pc.scale, opacity: pc.opacity }); }
+      field.current[key] = els;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.hazards, ready]);
+
+  // Estado alterado: el Pokémon se ve teñido (quemado, envenenado…)
+  useEffect(() => {
+    if (!ready) return;
+    for (const side of ["p1", "p2"] as Side[]) {
+      const m = activeMon(state, side), rec = sprites.current[side];
+      if (rec) rec.sprite.$el.css("filter", m?.status ? STATUS_TINT[m.status] ?? "" : "");
+    }
   }, [state, ready, busy]);
 
   // Las animaciones de cada línea del combate
