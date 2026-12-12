@@ -6,7 +6,7 @@ import { useBattlePlayback } from "@/lib/battle/playback";
 import { SCENES, type Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
 import { moveSound, hitSound } from "@/lib/battle/sfx";
-import { playCry, setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
+import { getVolumes, playCry, setSoundEnabled, setVolumes, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
 import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
 import BattleStage from "./BattleStage";
 import { SD, dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
@@ -36,11 +36,23 @@ function MonInfo({ m, side, exact }: { m: BMon | null; side: Side; exact?: { hp:
 
 function SoundToggle() {
   const [on, setOn] = useState(true);
-  useEffect(() => setOn(soundEnabled()), []);
+  const [open, setOpen] = useState(false);
+  const [vol, setVol] = useState({ music: 0.7, effects: 0.8 });
+  useEffect(() => { setOn(soundEnabled()); setVol(getVolumes()); }, []);
+  const change = (k: "music" | "effects", n: number) => { const v = { ...vol, [k]: n }; setVol(v); setVolumes(v); };
   return (
-    <button type="button" className="b-sound" onClick={() => { const v = !on; setOn(v); setSoundEnabled(v); }} title={on ? "Quitar sonido" : "Poner sonido"} aria-label={on ? "Quitar sonido" : "Poner sonido"}>
-      {on ? "🔊" : "🔇"}
-    </button>
+    <span className="b-sound-wrap">
+      <button type="button" className="b-sound" onClick={() => { const v = !on; setOn(v); setSoundEnabled(v); }} title={on ? "Quitar sonido" : "Poner sonido"} aria-label={on ? "Quitar sonido" : "Poner sonido"}>
+        {on ? "🔊" : "🔇"}
+      </button>
+      <button type="button" className="b-sound" onClick={() => setOpen(!open)} title="Volumen" aria-label="Ajustar el volumen" aria-expanded={open}>⚙</button>
+      {open && (
+        <span className="b-vol">
+          <label>Música<input type="range" min={0} max={1} step={0.05} value={vol.music} onChange={(e) => change("music", Number(e.target.value))} /></label>
+          <label>Efectos<input type="range" min={0} max={1} step={0.05} value={vol.effects} onChange={(e) => change("effects", Number(e.target.value))} /></label>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -51,7 +63,8 @@ export function playFxSound(fx: Fx) {
     case "prepare": sfx("up"); break;
     case "cant": sfx("down"); break;
     case "hit": if (!fx.effect) hitSound(fx.pct); else sfx("hit"); break;
-    case "shake": sfx("crit"); break;
+    case "shake": sfx(fx.eff === "super" ? "super" : "crit"); break;
+    case "eff": sfx(fx.eff); break;
     case "faint": if (!playCry(fx.dexId)) sfx("faint"); break;
     case "switch": if (!playCry(fx.dexId)) sfx("switch"); break;
     case "heal": sfx("heal"); break;

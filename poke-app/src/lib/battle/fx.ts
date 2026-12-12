@@ -12,7 +12,9 @@ export type Fx =
   | { id: number; kind: "status"; side: Side; status: string; ms: number }
   | { id: number; kind: "cant"; side: Side; reason: string; ms: number }
   | { id: number; kind: "boost"; side: Side; up: boolean; ms: number }
-  | { id: number; kind: "shake" | "pause"; ms: number };
+  | { id: number; kind: "shake"; eff?: "super"; ms: number }
+  | { id: number; kind: "eff"; eff: "resist" | "immune"; ms: number }
+  | { id: number; kind: "pause"; ms: number };
 
 const sideOf = (ident: string): Side => (ident.trim().startsWith("p2") ? "p2" : "p1");
 const foe = (s: Side): Side => (s === "p1" ? "p2" : "p1");
@@ -57,7 +59,10 @@ export function fxFor(line: string, id: number, state: BState, prev: BState): Fx
     case "cant": return { id, kind: "cant", side: sideOf(a), reason: toId(b.replace(/^(move|ability):\s*/, "")), ms: 700 };
     case "-activate": return toId(b) === "confusion" ? { id, kind: "cant", side: sideOf(a), reason: "confused", ms: 700 } : null;
     case "-boost": case "-unboost": return Number(c) ? { id, kind: "boost", side: sideOf(a), up: cmd === "-boost", ms: 500 } : null;
-    case "-crit": case "-supereffective": return { id, kind: "shake", ms: 250 };
+    case "-crit": return { id, kind: "shake", ms: 250 };
+    case "-supereffective": return { id, kind: "shake", eff: "super", ms: 250 };
+    case "-resisted": return { id, kind: "eff", eff: "resist", ms: 200 };
+    case "-immune": return { id, kind: "eff", eff: "immune", ms: 300 };
     case "turn": return { id, kind: "pause", ms: 250 };
     default: return null;
   }

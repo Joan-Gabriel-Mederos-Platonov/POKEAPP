@@ -1508,3 +1508,9 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .ach b { display: block; margin-top: 4px; font-size: .9rem; }
 .ach small { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
 .ach .dexbar-track { height: 6px; margin: 6px 0 0; }
+
+/* Volumen del combate */
+.b-sound-wrap { position: relative; display: inline-flex; gap: 4px; }
+.b-vol { position: absolute; top: 36px; right: 0; z-index: 20; display: flex; flex-direction: column; gap: 8px; min-width: 170px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--panel); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .6); }
+.b-vol label { display: flex; flex-direction: column; gap: 4px; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.b-vol input[type="range"] { width: 100%; accent-color: var(--red-1); }

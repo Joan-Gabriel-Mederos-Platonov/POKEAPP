@@ -36,19 +36,57 @@ const SONGS: Song[] = [
       [[0, 75, 4], [4, 78, 4], [8, 83, 8]],
     ],
   },
+  {
+    name: "Gimnasio", bpm: 160, chords: [[43, false], [48, false], [45, true], [50, false]],
+    lead: [
+      [[0, 79, 2], [2, 83, 2], [4, 86, 4], [8, 83, 4], [12, 79, 4]],
+      [[0, 84, 4], [4, 79, 4], [8, 76, 4], [12, 79, 4]],
+      [[0, 81, 2], [2, 84, 2], [4, 88, 4], [8, 84, 4], [12, 81, 4]],
+      [[0, 86, 6], [6, 83, 2], [8, 78, 4], [12, 81, 4]],
+    ],
+  },
+  {
+    name: "Alto Mando", bpm: 184, chords: [[41, true], [44, false], [46, false], [43, true]],
+    lead: [
+      [[0, 77, 3], [3, 80, 1], [4, 84, 4], [8, 82, 4], [12, 80, 4]],
+      [[0, 80, 4], [4, 84, 2], [6, 87, 2], [8, 84, 8]],
+      [[0, 82, 3], [3, 86, 1], [4, 89, 4], [8, 86, 4], [12, 82, 4]],
+      [[0, 79, 4], [4, 82, 4], [8, 86, 4], [12, 91, 4]],
+    ],
+  },
 ];
 
 const KEY = "pk_battle_sound";
+const VOL_KEY = "pk_battle_volume";
 const freq = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let musicGain: GainNode | null = null;
+let sfxBus: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let pulse: PeriodicWave | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let wantSong: number | null = null;
 let listening = false;
+
+// Volumen de la música y de los efectos (0 a 1), guardado en este navegador
+export type Volumes = { music: number; effects: number };
+export function getVolumes(): Volumes {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? "{}");
+    const ok = (n: unknown, d: number) => (typeof n === "number" && n >= 0 && n <= 1 ? n : d);
+    return { music: ok(v.music, 0.7), effects: ok(v.effects, 0.8) };
+  } catch { return { music: 0.7, effects: 0.8 }; }
+}
+export function setVolumes(v: Volumes) {
+  try { localStorage.setItem(VOL_KEY, JSON.stringify(v)); } catch {}
+  if (ctx && musicGain && sfxBus) {
+    musicGain.gain.setTargetAtTime(MUSIC_BASE * v.music, ctx.currentTime, 0.05);
+    sfxBus.gain.setTargetAtTime(v.effects, ctx.currentTime, 0.05);
+  }
+}
+const MUSIC_BASE = 0.11;
 
 export function soundEnabled() {
   try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
@@ -60,7 +98,9 @@ function setup() {
   if (!AC) return null;
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = soundEnabled() ? 1 : 0; master.connect(ctx.destination);
-  musicGain = ctx.createGain(); musicGain.gain.value = 0.11; musicGain.connect(master);
+  const vol = getVolumes();
+  musicGain = ctx.createGain(); musicGain.gain.value = MUSIC_BASE * vol.music; musicGain.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = vol.effects; sfxBus.connect(master);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // Onda cuadrada con ciclo del 25 % (el sonido típico de las consolas portátiles)
@@ -122,7 +162,7 @@ function startLoop(songIdx: number) {
   let next = ctx.currentTime + 0.1;
   const out = musicGain;
   musicGain.gain.cancelScheduledValues(ctx.currentTime);
-  musicGain.gain.setValueAtTime(0.11, ctx.currentTime);
+  musicGain.gain.setValueAtTime(MUSIC_BASE * getVolumes().music, ctx.currentTime);
   const schedule = () => {
     if (!ctx) return;
     while (next < ctx.currentTime + 0.12) {
@@ -163,12 +203,16 @@ export function stopMusic(fade = false) {
   }
 }
 
-export type Sfx = "physical" | "special" | "status" | "hit" | "crit" | "faint" | "switch" | "heal" | "up" | "down" | "win" | "lose";
+export type Sfx = "super" | "resist" | "immune" | "physical" | "special" | "status" | "hit" | "crit" | "faint" | "switch" | "heal" | "up" | "down" | "win" | "lose";
 /** Efecto de sonido corto. */
 export function sfx(name: Sfx) {
-  if (!ctx || ctx.state !== "running" || !master) return;
-  const t = ctx.currentTime + 0.01, out = master, v = 0.5;
+  if (!ctx || ctx.state !== "running" || !sfxBus) return;
+  const t = ctx.currentTime + 0.01, out = sfxBus, v = 0.5;
   switch (name) {
+    // Eficacia: seguro que se nota la diferencia sin mirar la pantalla
+    case "super": hiss(t, 0.2, v, out, "lowpass", 2200); tone("sawtooth", 300, t, 0.14, v * 0.4, out, 80); [0, 7, 12].forEach((n, i) => tone("pulse", freq(79 + n), t + 0.1 + i * 0.06, 0.12, v * 0.35, out)); break;
+    case "resist": hiss(t, 0.1, v * 0.5, out, "lowpass", 600); tone("triangle", 200, t, 0.18, v * 0.4, out, 110); break;
+    case "immune": tone("square", 520, t, 0.08, v * 0.3, out); tone("square", 390, t + 0.09, 0.2, v * 0.3, out, 300); break;
     case "physical": hiss(t, 0.12, v * 0.8, out, "lowpass", 1200); tone("square", 220, t, 0.1, v * 0.4, out, 110); break;
     case "special": tone("pulse", 300, t, 0.35, v * 0.5, out, 1200); hiss(t + 0.1, 0.25, v * 0.3, out, "bandpass", 3000); break;
     case "status": [0, 4, 7, 12].forEach((n, i) => tone("pulse", freq(72 + n), t + i * 0.06, 0.12, v * 0.4, out)); break;
@@ -186,8 +230,8 @@ export function sfx(name: Sfx) {
 
 /** Para sfx.ts: contexto de audio listo (o null si aún no se ha activado). */
 export function audioKit() {
-  if (!ctx || ctx.state !== "running" || !master || !noise) return null;
-  return { ctx, out: master, noise };
+  if (!ctx || ctx.state !== "running" || !sfxBus || !noise) return null;
+  return { ctx, out: sfxBus, noise };
 }
 
 // ---- Gritos de los Pokémon ----
@@ -201,7 +245,7 @@ export function playCry(dexId: number): boolean {
   try {
     cryEl?.pause();
     const a = new Audio(`${CRIES}/${dexId}.ogg`);
-    a.volume = 0.5;
+    a.volume = 0.5 * getVolumes().effects;
     cryEl = a;
     a.play().catch(() => {});
     return true;
