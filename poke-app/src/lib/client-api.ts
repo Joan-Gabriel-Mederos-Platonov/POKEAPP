@@ -61,3 +61,12 @@ export async function gamesApi<T = Record<string, unknown>>(action: string, data
     return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
   }
 }
+
+export async function dexApi<T = Record<string, unknown>>(action: string, data: Record<string, unknown> = {}): Promise<ApiResult & Partial<T>> {
+  try {
+    const res = await fetch("/api/dex", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    return (await res.json()) as ApiResult & Partial<T>;
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
+  }
+}

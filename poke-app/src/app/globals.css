@@ -1428,3 +1428,53 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .zone-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .import-box { display: grid; gap: 8px; margin-top: 12px; }
 @media (max-width: 760px) { .opt-grid.opt-3 { grid-template-columns: minmax(0, 1fr); } .rival-card { flex-direction: column; align-items: flex-start; } }
+
+/* ===== Pokédex personal ===== */
+.dex-mine { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.dex-toggle { position: absolute; top: 8px; right: 8px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); font-size: .95rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.dex-toggle:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.dex-toggle.seen { border-color: var(--yellow); }
+.dex-toggle.caught { border-color: var(--red-1); background: var(--grad); }
+.poke-card.mine-none img { opacity: .6; }
+.poke-card.mine-seen img { filter: grayscale(.2); }
+.poke-card.mine-caught { box-shadow: inset 0 0 0 1px var(--red-1); }
+.dexmark { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+.dexbar { min-width: 0; }
+.dexbar-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+.dexbar-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dexbar-track { position: relative; height: 10px; border-radius: 999px; background: var(--input); border: 1px solid var(--border); overflow: hidden; margin-bottom: 4px; }
+.dexbar-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.dexbar-track i.seen { background: var(--yellow); opacity: .55; }
+.dexbar-track i.caught { background: var(--grad); }
+.dexbar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 22px; }
+
+/* ===== Nuzlocke: cementerio, estadísticas y rutas ===== */
+.grave-yard { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.grave { position: relative; text-align: center; padding: 14px 10px 12px; border-radius: 40px 40px 8px 8px; border: 1px solid var(--border-strong); background: linear-gradient(180deg, var(--panel-2), var(--input)); }
+.grave img { filter: grayscale(1) brightness(.85); display: block; margin: 0 auto; }
+.grave .rip { font-family: var(--font-display); letter-spacing: .2em; font-size: .72rem; color: var(--muted); }
+.grave b { display: block; margin-top: 2px; }
+.grave .grave-route, .grave .grave-note { font-size: .76rem; color: var(--muted); }
+.grave .grave-note { color: var(--danger); }
+.nuz-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.nuz-stat { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--input); }
+.nuz-stat b { display: block; font-size: 1.35rem; font-family: var(--font-mono); }
+.nuz-stat span { font-size: .76rem; color: var(--muted); }
+.route-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.route-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--input); font-size: .85rem; min-width: 0; }
+.route-list li.used { border-color: var(--red-1); }
+.route-list li.dead { border-color: var(--danger); opacity: .8; }
+.route-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.route-list img { flex: none; }
+
+/* ===== Logros ===== */
+.ach-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+.ach-group { margin: 14px 0 8px; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.ach { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--input); opacity: .62; min-width: 0; }
+.ach.done { opacity: 1; border-color: var(--red-1); background: linear-gradient(135deg, var(--panel-2), var(--input)); }
+.ach.pending { opacity: .45; border-style: dashed; }
+.ach-icon { font-size: 1.5rem; line-height: 1; }
+.ach b { display: block; margin-top: 4px; font-size: .9rem; }
+.ach small { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
+.ach .dexbar-track { height: 6px; margin: 6px 0 0; }

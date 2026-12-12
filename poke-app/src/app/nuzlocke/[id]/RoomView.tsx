@@ -5,6 +5,7 @@ import { nuzApi } from "@/lib/client-api";
 import { spriteUrl } from "@/lib/pokemon";
 import Avatar from "@/components/Avatar";
 import PokemonPicker, { pokemonName } from "@/components/PokemonPicker";
+import { routesFor } from "@/lib/nuz-routes";
 import { CHALLENGE_NAME, LIMITS, PLACE_NAME, PLAYER_STATUS, POLL_MS, type Mon, type Place, type RoomState } from "@/lib/nuzlocke";
 
 const PLACES: Place[] = ["team", "box", "dead"];
@@ -130,6 +131,7 @@ export default function RoomView({ id }: { id: string }) {
                 <h2 className="section-title" style={{ margin: 0 }}>{shownId === me ? "Tus Pokémon" : `Pokémon de ${shown.profile?.display_name ?? "este jugador"}`}</h2>
                 {editable && myPlayer && <PlayerControls badges={myPlayer.badges} status={myPlayer.status} act={act} />}
               </div>
+              <NuzStats mons={shownMons} badges={shown.badges} />
               <div className="tabbar">
                 {PLACES.map((pl) => (
                   <button key={pl} className={tab === pl ? "active" : ""} onClick={() => setTab(pl)}>
@@ -137,11 +139,19 @@ export default function RoomView({ id }: { id: string }) {
                   </button>
                 ))}
               </div>
+              {tab === "dead" ? (
+                <div className="grave-yard">
+                  {shownMons.filter((m) => m.place === "dead").map((m) => <Grave key={m.id} mon={m} editable={editable} act={act} />)}
+                </div>
+              ) : (
               <div className="mon-grid">
                 {shownMons.filter((m) => m.place === tab).map((m) => <MonCard key={m.id} mon={m} editable={editable} act={act} />)}
-                {shownMons.filter((m) => m.place === tab).length === 0 && <p className="muted small">{tab === "dead" ? "Nadie en el cementerio. ¡Que siga así!" : "Aquí no hay ningún Pokémon todavía."}</p>}
+                {shownMons.filter((m) => m.place === tab).length === 0 && <p className="muted small">Aquí no hay ningún Pokémon todavía.</p>}
               </div>
-              {editable && <AddMon act={act} />}
+              )}
+              {tab === "dead" && shownMons.filter((m) => m.place === "dead").length === 0 && <p className="muted small">Nadie en el cementerio. ¡Que siga así!</p>}
+              <RouteList game={room.game} mons={shownMons} />
+              {editable && <AddMon act={act} game={room.game} mons={shownMons} />}
             </section>
           )}
         </div>
@@ -238,7 +248,9 @@ function MonCard({ mon, editable, act }: { mon: Mon; editable: boolean; act: Act
   );
 }
 
-function AddMon({ act }: { act: Act }) {
+function AddMon({ act, game, mons }: { act: Act; game: string; mons: Mon[] }) {
+  const suggestions = routesFor(game);
+  const listId = "routes-" + game.length;
   const [species, setSpecies] = useState<number | null>(null);
   const [nickname, setNickname] = useState("");
   const [route, setRoute] = useState("");
@@ -249,6 +261,8 @@ function AddMon({ act }: { act: Act }) {
     <form className="add-mon" onSubmit={async (e) => {
       e.preventDefault();
       if (!species) return;
+      const taken = route.trim() && mons.find((m) => m.route.trim().toLowerCase() === route.trim().toLowerCase());
+      if (taken && !window.confirm(`Ya tienes a ${taken.nickname || pokemonName(taken.species)} en «${taken.route}». En un Nuzlocke solo se captura un Pokémon por zona. ¿Apuntarlo igualmente?`)) return;
       const ok = await act("add_mon", { species, nickname, route, level: level ? Number(level) : null, place }, "Captura apuntada.");
       if (ok) { setSpecies(null); setNickname(""); setRoute(""); setLevel(""); setKey((k) => k + 1); }
     }}>
@@ -256,9 +270,10 @@ function AddMon({ act }: { act: Act }) {
       <PokemonPicker key={key} value={species} onChange={setSpecies} placeholder="¿Qué Pokémon has capturado?" />
       <div className="form-row" style={{ marginTop: 8 }}>
         <input className="input" placeholder="Mote" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={LIMITS.nickname} />
-        <input className="input" placeholder="Ruta o zona (p. ej. Ruta 201)" value={route} onChange={(e) => setRoute(e.target.value)} maxLength={LIMITS.route} />
+        <input className="input" list={suggestions.length ? listId : undefined} placeholder="Ruta o zona (p. ej. Ruta 201)" value={route} onChange={(e) => setRoute(e.target.value)} maxLength={LIMITS.route} />
         <input className="input" placeholder="Nivel" type="number" min={1} max={100} value={level} onChange={(e) => setLevel(e.target.value)} style={{ maxWidth: 110 }} />
       </div>
+      {suggestions.length > 0 && <datalist id={listId}>{suggestions.map((r) => <option key={r} value={r} />)}</datalist>}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
         <span className="small muted">Va a:</span>
         {PLACES.map((p) => <button type="button" key={p} className={`chip ${place === p ? "active" : ""}`} onClick={() => setPlace(p)}>{PLACE_NAME[p]}</button>)}
@@ -304,6 +319,68 @@ function RoomAdmin({ isOwner, inRoom, room, players, act, onGone }: { isOwner: b
         </label>
         <button className="btn btn-danger" disabled={confirm !== room.name} onClick={async () => { if (await act("delete_room", { confirm })) onGone(); }}>Borrar sala para siempre</button>
       </div>
+    </details>
+  );
+}
+
+function NuzStats({ mons, badges }: { mons: Mon[]; badges: number }) {
+  const dead = mons.filter((m) => m.place === "dead").length;
+  const alive = mons.length - dead;
+  const maxLv = mons.reduce((n, m) => Math.max(n, m.level ?? 0), 0);
+  const routes = new Set(mons.map((m) => m.route.trim().toLowerCase()).filter(Boolean)).size;
+  const stats: [string, string | number][] = [
+    ["Capturas", mons.length], ["Vivos", alive], ["Caídos", dead],
+    ["Supervivencia", mons.length ? `${Math.round((alive / mons.length) * 100)} %` : "—"],
+    ["Medallas", badges], ["Zonas", routes], ["Nivel máx.", maxLv || "—"],
+  ];
+  return (
+    <div className="nuz-stats" aria-label="Estadísticas de la partida">
+      {stats.map(([label, v]) => <div key={label} className="nuz-stat"><b>{v}</b><span>{label}</span></div>)}
+    </div>
+  );
+}
+
+function Grave({ mon, editable, act }: { mon: Mon; editable: boolean; act: Act }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <div style={{ gridColumn: "1 / -1" }}><MonCard mon={mon} editable={editable} act={act} /><button className="btn btn-sm" onClick={() => setOpen(false)}>Cerrar</button></div>;
+  return (
+    <div className="grave">
+      <div className="rip">D. E. P.</div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={spriteUrl(mon.species)} alt="" width={64} height={64} loading="lazy" />
+      <b>{mon.nickname || pokemonName(mon.species)}</b>
+      {mon.nickname && <div className="grave-route">{pokemonName(mon.species)}{mon.level ? ` · Nv. ${mon.level}` : ""}</div>}
+      {!mon.nickname && mon.level && <div className="grave-route">Nv. {mon.level}</div>}
+      {mon.route && <div className="grave-route">📍 {mon.route}</div>}
+      {mon.death_note && <div className="grave-note">💀 {mon.death_note}</div>}
+      {editable && <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setOpen(true)}>Editar</button>}
+    </div>
+  );
+}
+
+function RouteList({ game, mons }: { game: string; mons: Mon[] }) {
+  const suggestions = routesFor(game);
+  const byRoute = new Map(mons.filter((m) => m.route.trim()).map((m) => [m.route.trim().toLowerCase(), m]));
+  const known = new Set(suggestions.map((r) => r.toLowerCase()));
+  const extra = [...byRoute.values()].filter((m) => !known.has(m.route.trim().toLowerCase())).map((m) => m.route.trim());
+  const list = [...suggestions, ...extra];
+  if (!list.length) return null;
+  const done = list.filter((r) => byRoute.has(r.toLowerCase())).length;
+  return (
+    <details style={{ marginTop: 16 }}>
+      <summary className="section-title" style={{ cursor: "pointer" }}>Rutas de {game || "la partida"} · {done}/{list.length} con captura</summary>
+      <ul className="route-list" style={{ marginTop: 10 }}>
+        {list.map((r) => {
+          const m = byRoute.get(r.toLowerCase());
+          return (
+            <li key={r} className={m ? (m.place === "dead" ? "dead" : "used") : ""} title={m ? `${m.nickname || pokemonName(m.species)}${m.place === "dead" ? " (caído)" : ""}` : "Sin captura todavía"}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {m ? <img src={spriteUrl(m.species)} alt="" width={28} height={28} loading="lazy" /> : <span style={{ flex: "none", width: 28, textAlign: "center", color: "var(--muted)" }}>·</span>}
+              <span>{r}</span>
+            </li>
+          );
+        })}
+      </ul>
     </details>
   );
 }
