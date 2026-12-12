@@ -67,7 +67,7 @@ function Competitive({ id }: { id: number }) {
   const data = getSets(id);
   const info = TIERS.find((t) => t.id === tier);
   return (
-    <section className="panel panel-pad" style={{ marginTop: 14 }}>
+    <section className="panel panel-pad dex-block">
       <h2 className="section-title">Competitivo</h2>
       {!tier && !data ? (
         <p className="muted small" style={{ margin: 0 }}>Este Pokémon no se puede usar en el competitivo de 9ª generación (no está en Escarlata y Púrpura o no tiene tier).</p>
@@ -166,7 +166,7 @@ export default async function PokemonPage({ params }: Params) {
         <img className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
       </section>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+      <div className="dex-trio">
           <section className="panel panel-pad">
             <h2 className="section-title">Estadísticas base</h2>
             {(Object.keys(STAT_LABEL) as (keyof typeof STAT_LABEL)[]).map((k) => (
@@ -183,19 +183,22 @@ export default async function PokemonPage({ params }: Params) {
 
           <section className="panel panel-pad">
             <h2 className="section-title">Habilidades</h2>
+            <div className="dex-fill">
             {p.abilities.map((a) => (
-              <div key={a.id} style={{ marginBottom: 10 }}>
+              <div key={a.id} className="dex-ability">
                 <b>{a.name}</b> {a.hidden && <span className="pill" style={{ marginLeft: 6 }}>Oculta</span>}
                 {a.text && <div className="muted small">{a.text}</div>}
               </div>
             ))}
+            </div>
           </section>
 
           <section className="panel panel-pad">
             <h2 className="section-title">Debilidades y resistencias</h2>
+            <div className="dex-fill">
             {(["4", "2", "0.5", "0.25", "0"] as const).map((k) =>
               defense[k].length ? (
-                <div key={k} style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
+                <div key={k} className="dex-weak">
                   <span style={{ width: 120 }} className="small">
                     <b style={{ color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--ok)" }}>×{formatMultiplier(Number(k))}</b>{" "}
                     <span className="muted">{k === "4" ? "Muy débil" : k === "2" ? "Débil" : k === "0" ? "Inmune" : k === "0.25" ? "Muy resistente" : "Resistente"}</span>
@@ -204,17 +207,18 @@ export default async function PokemonPage({ params }: Params) {
                 </div>
               ) : null,
             )}
+            </div>
           </section>
       </div>
 
-      <section className="panel panel-pad" style={{ marginTop: 14 }}>
+      <section className="panel panel-pad dex-block">
         <h2 className="section-title">Cadena evolutiva</h2>
         <EvolutionChain p={p} />
       </section>
 
       <Competitive id={p.id} />
 
-      <section className="panel panel-pad" style={{ marginTop: 14 }}>
+      <section className="panel panel-pad dex-block">
         <h2 className="section-title">Movimientos</h2>
         <Learnset tabs={learnTabs} game={ls?.vg ?? ""} />
       </section>
