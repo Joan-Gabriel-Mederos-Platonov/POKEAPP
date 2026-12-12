@@ -14,7 +14,7 @@ import Avatar, { Tag } from "@/components/Avatar";
 import TypeBadge from "@/components/TypeBadge";
 import CatBadge from "@/components/CatBadge";
 import RegionMap from "@/components/RegionMap";
-import { pokemonCount } from "@/lib/pokedex-server";
+import { INDEX, pokemonCount } from "@/lib/pokedex-server";
 import { GROUPS, SECTIONS, type Section } from "@/lib/sections";
 import DinoGame from "@/components/DinoGame";
 import { communityPreviews, dailyPicks, memberPreviews } from "./_home/data";
@@ -221,7 +221,7 @@ export default async function HomePage() {
       </section>
 
       <section className="dino-wrap" aria-label="Juego del Pokémon corredor">
-        <DinoGame pokemon={me?.favorite_pokemon ?? null} />
+        <DinoGame pokemon={me?.favorite_pokemon ?? null} type={me?.favorite_type ?? INDEX.find((p) => p.id === me?.favorite_pokemon)?.types[0] ?? null} />
       </section>
 
       {GROUPS.map((g, gi) => (
