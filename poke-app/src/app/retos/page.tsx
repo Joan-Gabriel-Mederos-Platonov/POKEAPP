@@ -18,7 +18,7 @@ export default function ChallengesPage() {
         <a href="#generador" className="chip active">Generador de reglas</a>
       </nav>
 
-      <div className="cards" style={{ alignItems: "start" }}>
+      <div className="cards">
         {CHALLENGES.map((c) => (
           <article key={c.id} id={c.id} className="card challenge-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -47,7 +47,7 @@ export default function ConditionsPage() {
         <section key={s.id} id={s.id} className="block">
           <h2 className="block-title">{s.title}</h2>
           <p className="block-lead">{s.text}</p>
-          <div className="cards" style={{ alignItems: "start" }}>
+          <div className="cards">
             {s.list.map((c) => <Card key={c.id} c={c} />)}
           </div>
         </section>

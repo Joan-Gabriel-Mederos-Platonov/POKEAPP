@@ -35,7 +35,7 @@ export default function TypeChart() {
       </div>
 
       <div className="panel" style={{ overflowX: "auto", padding: 12 }}>
-        <table style={{ borderCollapse: "separate", borderSpacing: 2, margin: "0 auto" }} onMouseLeave={() => setHover({ a: null, d: null })}>
+        <table className="type-table" style={{ borderCollapse: "separate", borderSpacing: 2 }} onMouseLeave={() => setHover({ a: null, d: null })}>
           <thead>
             <tr>
               <th className="small muted" style={{ textAlign: "right", paddingRight: 6, fontWeight: 500 }}>Ataque ↓ / Defensa →</th>
@@ -59,7 +59,7 @@ export default function TypeChart() {
                   return (
                     <td key={d.id} onMouseEnter={() => setHover({ a: a.id, d: d.id })}
                       title={`${TYPE_NAME[a.id]} contra ${TYPE_NAME[d.id]}: ×${formatMultiplier(m)}`}
-                      style={{ width: 32, height: 28, textAlign: "center", fontWeight: 700, fontSize: ".85rem", borderRadius: 6, cursor: "default", fontFamily: "var(--font-mono)",
+                      style={{ height: 30, textAlign: "center", fontWeight: 700, fontSize: ".85rem", borderRadius: 6, cursor: "default", fontFamily: "var(--font-mono)",
                         background: style?.bg ?? "var(--panel-2)", color: style?.fg ?? "var(--muted)", opacity: dim ? 0.35 : 1,
                         outline: hover.a === a.id && hover.d === d.id ? "2px solid var(--yellow)" : "none" }}>
                       {m === 1 ? "" : formatMultiplier(m)}
@@ -72,7 +72,7 @@ export default function TypeChart() {
         </table>
       </div>
 
-      <div className="cards" style={{ marginTop: 18 }}>
+      <div className="cards cards-2" style={{ marginTop: 18 }}>
         <section className="panel panel-pad">
           <h2 className="section-title">Calculadora defensiva</h2>
           <p className="muted small" style={{ marginTop: 0 }}>Elige uno o dos tipos para ver qué le afecta a un Pokémon así.</p>

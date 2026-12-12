@@ -97,7 +97,7 @@ export default function PvpLobby() {
         </section>
       )}
 
-      <div className="cards" style={{ alignItems: "start" }}>
+      <div className="cards cards-2">
         <section className="panel panel-pad">
           <h2 className="section-title">Crear un reto</h2>
           <label className="pvp-field"><span className="label">Formato</span>
