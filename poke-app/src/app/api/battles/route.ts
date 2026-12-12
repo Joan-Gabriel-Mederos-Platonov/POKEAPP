@@ -65,8 +65,12 @@ async function pickTeam(memberId: string, format: string, teamId: unknown): Prom
   return [text, null];
 }
 /** Limpieza: retos sin aceptar de más de 2 días y combates terminados de más de 30 días. */
+// Se hace como mucho una vez cada 10 minutos por servidor (el vestíbulo pide la lista cada 5 s).
+let lastCleanup = 0;
 async function cleanup() {
   const now = Date.now();
+  if (now - lastCleanup < 10 * 60_000) return;
+  lastCleanup = now;
   await db().from("battles").update({ status: "cancelled" }).eq("status", "waiting").lt("created_at", new Date(now - 2 * DAY).toISOString());
   await db().from("battles").delete().in("status", ["finished", "cancelled"]).lt("updated_at", new Date(now - 30 * DAY).toISOString());
 }

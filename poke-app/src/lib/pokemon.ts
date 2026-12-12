@@ -47,6 +47,9 @@ export const STAT_LABEL: Record<keyof PokemonDetail["stats"], string> = {
 
 const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
 export const spriteUrl = (id: number) => `${SPRITES}/${id}.png`;
+/** Sprites animados (los de Showdown que publica PokeAPI). back = de espaldas, para tu Pokémon. */
+export const battleSpriteUrl = (id: number, back = false) => `${SPRITES}/other/showdown/${back ? "back/" : ""}${id}.gif`;
+export const backSpriteUrl = (id: number) => `${SPRITES}/back/${id}.png`;
 export const artworkUrl = (id: number) => `${SPRITES}/other/official-artwork/${id}.png`;
 
 /** Multiplicador de daño que recibe un Pokémon con estos tipos de un ataque del tipo indicado. */
