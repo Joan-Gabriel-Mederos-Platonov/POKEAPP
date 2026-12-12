@@ -5,6 +5,7 @@ import { getPokemon, neighbours } from "@/lib/pokedex-server";
 import { GENERATIONS, STAT_LABEL, TYPE_COLOR, artworkUrl, defensiveProfile, formatMultiplier, padDex, spriteUrl, type PokemonDetail } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
 import Learnset from "@/components/Learnset";
+import DexMark from "@/components/DexMark";
 import { getLearnset, getMove } from "@/lib/moves-server";
 import type { Move } from "@/lib/moves";
 import { getSets, getTier } from "@/lib/competitive-server";
@@ -48,7 +49,7 @@ function EvolutionChain({ p }: { p: PokemonDetail }) {
             {stage.map((s) => (
               <Link key={s.dex} href={`/pokedex/${s.dex}`} className="card" style={{ padding: "6px 12px", display: "flex", alignItems: "center", gap: 8, borderColor: s.dex === p.dex ? "var(--red-1)" : undefined }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={spriteUrl(s.dex)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
+                <img loading="lazy" decoding="async" src={spriteUrl(s.dex)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
                 <div>
                   <div style={{ fontWeight: 700 }}>{s.name}</div>
                   {s.how && <div className="muted small">{s.how}</div>}
@@ -147,6 +148,7 @@ export default async function PokemonPage({ params }: Params) {
             {p.mythical && <span className="pill teal">Singular</span>}
             {p.mega && <span className="pill teal">Megaevolución</span>}
           </div>
+          <DexMark dex={p.dex} />
           {p.description && <p style={{ fontStyle: "italic", maxWidth: 520, margin: 0 }}>“{p.description}”</p>}
           <div className="facts">
             <div className="fact"><span>Altura</span><b>{p.height.toLocaleString("es")} m</b></div>
@@ -163,7 +165,7 @@ export default async function PokemonPage({ params }: Params) {
           )}
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
+        <img loading="lazy" decoding="async" className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
       </section>
 
       <div className="dex-trio">

@@ -22,13 +22,18 @@ const TABLES: [string, string, string][] = [
   ["teams", "created_at", "id"],
   ["trivia_answers", "created_at", "member_id,week"],
   ["guess_progress", "updated_at", "member_id"],
+  ["dex_progress", "updated_at", "member_id"],
+  ["team_shares", "created_at", "id"],
+  ["team_votes", "created_at", "share_id,member_id"],
+  ["events", "created_at", "id"],
+  ["event_rsvps", "created_at", "event_id,member_id"],
   ["battle_results", "finished_at", "battle_id"],
   ["tournaments", "created_at", "id"],
   ["tournament_players", "joined_at", "tournament_id,member_id"],
   ["tournament_matches", "tournament_id", "id"],
 ];
 // Tablas que pueden no existir todavía si aún no se ha ejecutado su SQL: se saltan sin error.
-const OPTIONAL = new Set(["nuz_rooms", "nuz_players", "nuz_mons", "nuz_events", "teams", "trivia_answers", "guess_progress", "battle_results", "tournaments", "tournament_players", "tournament_matches"]);
+const OPTIONAL = new Set(["nuz_rooms", "nuz_players", "nuz_mons", "nuz_events", "teams", "trivia_answers", "guess_progress", "dex_progress", "team_shares", "team_votes", "events", "event_rsvps", "battle_results", "tournaments", "tournament_players", "tournament_matches"]);
 
 export type BackupFile = { name: string; created_at: string; bytes: number };
 export type BackupData = { app: "poke-kbt"; version: 1; created_at: string; tables: Record<string, Record<string, unknown>[]> };

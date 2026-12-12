@@ -11,7 +11,7 @@ import { sendDiscord } from "@/lib/alerts";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const MISSING = "Falta ejecutar el SQL del ranking y los torneos (poke-app/supabase/migrations/0010_ranking_torneos.sql) en Supabase > SQL Editor.";
+const MISSING = "Falta ejecutar el SQL del ranking y los torneos (poke-app/supabase/migrations/0012_ranking_torneos.sql) en Supabase > SQL Editor.";
 const uuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
 async function names(ids: (string | null)[]) {

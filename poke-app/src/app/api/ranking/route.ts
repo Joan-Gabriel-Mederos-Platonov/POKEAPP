@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       recent: recent.map((r) => ({ id: r.battle_id, format: pvpFormatName(r.format), p1: who(r.p1_id), p2: who(r.p2_id), winner: r.winner_id ? who(r.winner_id) : null, turns: r.turns, at: r.finished_at, tournament: !!r.tournament_id })),
     });
   } catch (e) {
-    if (isMissingTable(e as { code?: string })) return fail("Falta ejecutar el SQL del ranking y los torneos (poke-app/supabase/migrations/0010_ranking_torneos.sql) en Supabase > SQL Editor.", 500);
+    if (isMissingTable(e as { code?: string })) return fail("Falta ejecutar el SQL del ranking y los torneos (poke-app/supabase/migrations/0012_ranking_torneos.sql) en Supabase > SQL Editor.", 500);
     return serverError(e, "ranking");
   }
 }

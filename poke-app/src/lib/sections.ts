@@ -28,6 +28,8 @@ export const SECTIONS: Section[] = [
   { id: "nuzlocke", href: "/nuzlocke", label: "Nuzlocke", title: "Salas de Nuzlocke", group: "jugar", place: "more", text: "Crea una sala y seguid en directo equipos, vidas, medallas y muertes." },
   { id: "retos", href: "/retos", label: "Retos", title: "Retos", group: "jugar", place: "more", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador." },
   { id: "hackroms", href: "/hackroms", label: "Hackroms", title: "Hackroms", group: "jugar", place: "more", text: "Los hackroms más jugados, con información y enlace a su página oficial." },
+  { id: "compartidos", href: "/equipos/compartidos", label: "Equipos compartidos", title: "Equipos compartidos", group: "comunidad", place: "more", text: "Publica tus equipos, vota los mejores y copia los de otros miembros." },
+  { id: "calendario", href: "/calendario", label: "Calendario", title: "Calendario del grupo", group: "comunidad", place: "more", text: "Quedadas, torneos y retos con fecha, asistentes y aviso por Discord." },
   { id: "trivia", href: "/trivia", label: "Trivia", title: "Trivia semanal", group: "comunidad", place: "bar", text: "Cinco preguntas nuevas cada lunes, un solo intento y clasificación." },
   { id: "ranking", href: "/ranking", label: "Ranking", title: "Ranking de combates", group: "comunidad", place: "more", text: "Victorias, derrotas, rachas y Pokémon más usados de cada miembro." },
   { id: "siluetas", href: "/siluetas", label: "Siluetas", title: "¿Quién es ese Pokémon?", group: "comunidad", place: "more", text: "Adivina los 1025 Pokémon por su silueta. Tu progreso se guarda." },

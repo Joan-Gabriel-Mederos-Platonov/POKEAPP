@@ -1,0 +1,4 @@
+/* Poke KBT · estilos de Comunidad (equipos compartidos, calendario) y ayuda de móvil para rejillas de 2 columnas. */
+@media (max-width: 860px) {
+  .grid.stack-sm { grid-template-columns: minmax(0, 1fr) !important; }
+}

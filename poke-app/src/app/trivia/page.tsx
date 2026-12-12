@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../comunidad.css";
 import PageHeader from "@/components/PageHeader";
 import Trivia from "./Trivia";
 
