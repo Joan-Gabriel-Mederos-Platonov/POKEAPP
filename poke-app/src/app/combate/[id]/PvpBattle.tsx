@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { battlesApi } from "@/lib/client-api";
-import { initialState, reduce, swapSides } from "@/lib/battle/protocol";
+import { swapSides } from "@/lib/battle/protocol";
+import { useBattlePlayback } from "@/lib/battle/playback";
+import { sceneFor } from "@/lib/battle/fx";
 import { PVP_POLL_MS, pvpFormatName, type BattleView } from "@/lib/pvp";
-import { BattleBoard } from "../BattleView";
+import { BattleBoard, playFxSound, useBattleMusic } from "../BattleView";
 
 export default function PvpBattle({ id }: { id: string }) {
   const [view, setView] = useState<BattleView | null>(null);
@@ -28,10 +30,11 @@ export default function PvpBattle({ id }: { id: string }) {
     return () => clearInterval(t);
   }, [load]);
 
-  const state = useMemo(() => {
-    if (!view) return initialState();
-    return reduce(initialState(), view.side === "p2" ? swapSides(view.log) : view.log);
-  }, [view]);
+  const log = useMemo(() => (!view ? "" : view.side === "p2" ? swapSides(view.log) : view.log), [view]);
+  // Al entrar con el combate ya empezado se muestra tal cual; lo nuevo se anima paso a paso
+  const { state, fx, busy } = useBattlePlayback(log, { instantFirst: true, onFx: playFxSound });
+  const finishedNow = view?.status === "finished" && !busy;
+  useBattleMusic(view?.code ?? id, !!view && view.status === "active", finishedNow ? (view?.winner === "me" ? "win" : view?.winner === "tie" ? "tie" : "lose") : null);
   const request = useMemo(() => (view?.request ? JSON.parse(view.request) : null), [view]);
 
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
@@ -46,7 +49,7 @@ export default function PvpBattle({ id }: { id: string }) {
   if (error && !view) return <section className="panel panel-pad" style={{ marginTop: 14 }}><p style={{ margin: 0 }}>{error}</p></section>;
   if (!view) return <p className="muted small" style={{ marginTop: 14 }}>Cargando el combate…</p>;
 
-  const finished = view.status === "finished";
+  const finished = finishedNow;
   const waitingText = sending ? "Enviando…" : view.chosen ? `Has elegido. Esperando a ${view.opponent}…` : request?.wait ? `Esperando a ${view.opponent}…` : `Esperando a ${view.opponent}…`;
 
   return (
@@ -57,7 +60,7 @@ export default function PvpBattle({ id }: { id: string }) {
       </div>
       {actionError && <p className="small" style={{ color: "var(--danger)" }}>{actionError}</p>}
       <BattleBoard
-        state={state} request={request} canAct={!finished && !view.chosen && !sending && !!request}
+        state={state} request={request} canAct={view.status !== "finished" && !view.chosen && !sending && !!request} fx={fx} busy={busy} scene={sceneFor(view.code).id}
         waitingText={waitingText}
         onChoose={(c) => act("choose", { choice: c })}
         finished={finished ? (
