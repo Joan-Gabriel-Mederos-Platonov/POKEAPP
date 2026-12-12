@@ -9,7 +9,7 @@ import { loadDex, memberStats } from "@/lib/progress-server";
 
 export const dynamic = "force-dynamic";
 
-const MISSING = "Falta ejecutar el SQL del progreso (poke-app/supabase/migrations/0010_progreso.sql) en Supabase > SQL Editor.";
+const MISSING = "Falta ejecutar el SQL del progreso (poke-app/supabase/migrations/0011_progreso.sql) en Supabase > SQL Editor.";
 const validDex = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_DEX;
 
 export async function POST(req: Request) {

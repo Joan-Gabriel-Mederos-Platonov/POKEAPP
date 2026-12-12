@@ -31,7 +31,7 @@ export default function Trivia() {
   const weekNum = data.week.split("-W")[1];
 
   return (
-    <div className="grid" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(260px, 1fr)", alignItems: "start" }}>
+    <div className="grid stack-sm" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(260px, 1fr)", alignItems: "start" }}>
       <div>
         {res && (
           <section className="panel panel-pad trivia-score">
@@ -45,7 +45,7 @@ export default function Trivia() {
             <div className="trivia-head">
               {q.image && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={spriteUrl(q.image)} alt="" width={96} height={96} className={q.silhouette && !res ? "silhouette" : ""} />
+                <img loading="lazy" decoding="async" src={spriteUrl(q.image)} alt="" width={96} height={96} className={q.silhouette && !res ? "silhouette" : ""} />
               )}
               <h2>{q.text}</h2>
             </div>

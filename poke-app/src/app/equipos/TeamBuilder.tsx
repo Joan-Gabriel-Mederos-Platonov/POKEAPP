@@ -121,7 +121,7 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
                 <span className="small muted">{formatName(t.format)} · {new Date(t.updated_at).toLocaleDateString("es")}</span>
                 <span className="pick-sprites">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {importTeam(t.data).sets.map((s, i) => <img key={i} src={spriteUrl(s.species)} alt="" width={40} height={40} />)}
+                  {importTeam(t.data).sets.map((s, i) => <img loading="lazy" decoding="async" key={i} src={spriteUrl(s.species)} alt="" width={40} height={40} />)}
                 </span>
               </button>
             ))}
@@ -182,7 +182,7 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
               onClick={() => { if (!s) edit((d) => ({ ...d, sets: [...d.sets, emptySet()] })); setSlot(Math.min(i, draft.sets.length)); }}>
               {s?.species ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={spriteUrl(s.species)} alt="" width={56} height={56} />
+                <img loading="lazy" decoding="async" src={spriteUrl(s.species)} alt="" width={56} height={56} />
               ) : <span className="tb-plus">+</span>}
               <span className="small">{s?.species ? s.nickname || pokemonName(s.species) : s ? "Elige" : "Añadir"}</span>
             </button>

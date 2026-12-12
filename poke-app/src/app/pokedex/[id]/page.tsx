@@ -49,7 +49,7 @@ function EvolutionChain({ p }: { p: PokemonDetail }) {
             {stage.map((s) => (
               <Link key={s.dex} href={`/pokedex/${s.dex}`} className="card" style={{ padding: "6px 12px", display: "flex", alignItems: "center", gap: 8, borderColor: s.dex === p.dex ? "var(--red-1)" : undefined }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={spriteUrl(s.dex)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
+                <img loading="lazy" decoding="async" src={spriteUrl(s.dex)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
                 <div>
                   <div style={{ fontWeight: 700 }}>{s.name}</div>
                   {s.how && <div className="muted small">{s.how}</div>}
@@ -165,7 +165,7 @@ export default async function PokemonPage({ params }: Params) {
           )}
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
+        <img loading="lazy" decoding="async" className="art" src={artworkUrl(p.id)} alt={p.name} width={340} height={340} />
       </section>
 
       <div className="dex-trio">
