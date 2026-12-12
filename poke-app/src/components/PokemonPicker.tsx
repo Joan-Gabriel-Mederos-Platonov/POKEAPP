@@ -19,13 +19,14 @@ export default function PokemonPicker({ value, onChange, placeholder = "Escribe 
   const options = useMemo(() => (includeForms ? ALL : ALL.filter((p) => !p.form)), [includeForms]);
 
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <div className="poke-picker" style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minWidth: 0 }}>
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={spriteUrl(value)} alt="" width={40} height={40} style={{ imageRendering: "pixelated", flex: "none" }} />
+        <img src={spriteUrl(value)} alt="" width={36} height={36} style={{ imageRendering: "pixelated", flex: "none" }} />
       ) : null}
       <input
         className="input"
+        style={{ flex: 1, minWidth: 0 }}
         list={listId}
         value={text}
         placeholder={placeholder}

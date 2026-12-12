@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
 import { TIERS, STAT_SHORT } from "@/lib/competitive";
 import { NATURES, tierList } from "@/lib/competitive-server";
@@ -56,32 +57,31 @@ export default function CompetitivePage() {
   const list = tierList();
   return (
     <main className="container">
-      <div className="label">Combates en serio</div>
-      <h1 style={{ margin: "6px 0 8px" }}>Competitivo</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Una guía rápida para empezar en el competitivo, la lista de tiers de Smogon, las naturalezas y una calculadora de estadísticas. En la ficha de cada Pokémon del Pokédex tienes su tier y sets de ejemplo.</p>
-      <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0 26px" }}>
+      <PageHeader group="Jugar" title="Competitivo">Una guía rápida para empezar en el competitivo, la lista de tiers de Smogon, las naturalezas y una calculadora de estadísticas. En la ficha de cada Pokémon del Pokédex tienes su tier y sets de ejemplo.</PageHeader>
+      <nav className="jump-nav" aria-label="Ir a">
         <a href="#guia" className="chip">Guía</a>
         <a href="#tiers" className="chip">Tiers</a>
         <a href="#naturalezas" className="chip">Naturalezas</a>
-        <a href="#calculadora" className="chip active">Calculadora</a>
+        <a href="#calculadora" className="chip">Calculadora</a>
       </nav>
 
-      <section id="guia" style={{ scrollMarginTop: 80 }}>
-        <h2 className="section-title">Formatos</h2>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+      <section id="guia" className="block">
+        <h2 className="block-title">Guía para empezar</h2>
+        <h3 className="mini-head">Formatos</h3>
+        <div className="cards">
           {FORMATS.map((f) => (
             <article key={f.name} className="card panel-pad"><h3 style={{ margin: "0 0 6px" }}>{f.name}</h3><p className="small muted" style={{ margin: 0 }}>{f.text}</p></article>
           ))}
         </div>
 
-        <h2 className="section-title" style={{ marginTop: 26 }}>Lo básico</h2>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+        <h3 className="mini-head" style={{ marginTop: 26 }}>Lo básico</h3>
+        <div className="cards">
           {BASICS.map((b) => (
             <article key={b.title} className="card panel-pad"><h3 style={{ margin: "0 0 6px" }}>{b.title}</h3><p className="small muted" style={{ margin: 0 }}>{b.text}</p></article>
           ))}
         </div>
 
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start", marginTop: 26 }}>
+        <div className="cards" style={{ alignItems: "start", marginTop: 18 }}>
           <section className="panel panel-pad">
             <h2 className="section-title">Roles del equipo</h2>
             {ROLES.map((r) => <div key={r.name} style={{ marginBottom: 10 }}><b>{r.name}</b><div className="small muted">{r.text}</div></div>)}
@@ -99,14 +99,17 @@ export default function CompetitivePage() {
         </div>
       </section>
 
-      <section id="tiers" className="panel panel-pad" style={{ marginTop: 28, scrollMarginTop: 80 }}>
-        <h2 className="section-title">Tiers de Smogon (9ª generación)</h2>
+      <section id="tiers" className="block">
+        <h2 className="block-title">Tiers de Smogon (9ª generación)</h2>
+        <div className="panel panel-pad">
         <p className="small muted" style={{ marginTop: 0 }}>Smogon coloca a cada Pokémon en el tier según lo que se usa. Un Pokémon puede jugar en su tier y en cualquiera de arriba, pero no en los de abajo. Los tiers cambian con el tiempo.</p>
         <TierBrowser list={list} tiers={TIERS} />
+        </div>
       </section>
 
-      <section id="naturalezas" className="panel panel-pad" style={{ marginTop: 28, scrollMarginTop: 80 }}>
-        <h2 className="section-title">Naturalezas</h2>
+      <section id="naturalezas" className="block">
+        <h2 className="block-title">Naturalezas</h2>
+        <div className="panel panel-pad">
         <p className="small muted" style={{ marginTop: 0 }}>Cada naturaleza sube una estadística un 10 % y baja otra un 10 %. Las cinco neutras no cambian nada.</p>
         <div style={{ overflowX: "auto" }}>
           <table className="nat-table">
@@ -122,12 +125,15 @@ export default function CompetitivePage() {
             </tbody>
           </table>
         </div>
+        </div>
       </section>
 
-      <section id="calculadora" className="panel panel-pad" style={{ marginTop: 28, scrollMarginTop: 80 }}>
-        <h2 className="section-title">Calculadora de estadísticas</h2>
+      <section id="calculadora" className="block">
+        <h2 className="block-title">Calculadora de estadísticas</h2>
+        <div className="panel panel-pad">
         <p className="small muted" style={{ marginTop: 0 }}>Elige un Pokémon, el nivel, la naturaleza y reparte EVs e IVs. Verás las estadísticas finales como en el juego.</p>
         <StatCalculator natures={NATURES} />
+        </div>
       </section>
     </main>
   );

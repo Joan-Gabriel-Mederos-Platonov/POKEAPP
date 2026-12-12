@@ -91,7 +91,7 @@ function RoomList({ title, rooms, empty, onJoin, loading }: { title: string; roo
     <section style={{ marginBottom: 20 }}>
       <h2 className="section-title">{title}</h2>
       {loading ? <p className="muted small">Cargando…</p> : rooms.length === 0 ? <p className="muted small">{empty}</p> : (
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+        <div className="cards-sm">
           {rooms.map((r) => (
             <div key={r.id} className="card room-card">
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>

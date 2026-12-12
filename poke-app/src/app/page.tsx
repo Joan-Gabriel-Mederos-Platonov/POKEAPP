@@ -1,92 +1,231 @@
+// Poke KBT · src/app/page.tsx (ruta /)
+// Portada: una página larga con la cabecera, una vista previa de cada sección (por grupos) y los miembros.
+// Cada vista previa enlaza a su sección completa. Lo "del día" cambia cada día y es igual para todo el grupo.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { PUBLIC_COLUMNS, type Profile } from "@/lib/profile";
-import { spriteUrl, type TypeId } from "@/lib/pokemon";
+import { artworkUrl, padDex, spriteUrl, TYPE_NAME, type TypeId } from "@/lib/pokemon";
+import { CAT_NAME, itemSprite } from "@/lib/moves";
+import { STATUS, WEATHER } from "@/lib/conditions";
+import { TIERS } from "@/lib/competitive";
 import Avatar, { Tag } from "@/components/Avatar";
 import TypeBadge from "@/components/TypeBadge";
+import CatBadge from "@/components/CatBadge";
+import RegionMap from "@/components/RegionMap";
 import { pokemonCount } from "@/lib/pokedex-server";
+import { GROUPS, SECTIONS, type Section } from "@/lib/sections";
+import { dailyPicks, memberPreviews } from "./_home/data";
 
-const SECTIONS = [
-  { href: "/pokedex", title: "Pokédex", text: "Todos los Pokémon de la 1ª a la 9ª generación, con formas regionales y megas.", ready: true },
-  { href: "/regiones", title: "Regiones", text: "Mapa, gimnasios, Alto Mando, iniciales y Pokédex de cada región, de Kanto a Paldea.", ready: true },
-  { href: "/tipos", title: "Tabla de tipos", text: "Eficacias, debilidades e inmunidades, con calculadora de doble tipo.", ready: true },
-  { href: "/movimientos", title: "Movimientos", text: "Todos los movimientos con potencia, precisión, categoría, efecto y quién los aprende.", ready: true },
-  { href: "/objetos", title: "Objetos", text: "Objetos equipables, bayas, Poké Balls, megapiedras y medicinas.", ready: true },
-  { href: "/estados", title: "Estados, climas y campos", text: "Quemadura, parálisis, sueño… y cómo funcionan el clima y los campos.", ready: true },
-  { href: "/nuzlocke", title: "Salas de Nuzlocke", text: "Crea una sala, comparte el código y seguid en directo equipos, vidas, medallas y muertes.", ready: true },
-  { href: "/retos", title: "Retos", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador para vuestras partidas.", ready: true },
-  { href: "/hackroms", title: "Hackroms", text: "Los hackroms más jugados, con información y enlace a su página oficial.", ready: true },
-  { href: "/equipos", title: "Teambuilder", text: "Monta equipos con movimientos, objetos, EVs y Teratipo. Importa y exporta en formato Showdown.", ready: true },
-  { href: "/trivia", title: "Trivia semanal", text: "Cinco preguntas nuevas cada lunes, un solo intento y clasificación del grupo.", ready: true },
-  { href: "/siluetas", title: "¿Quién es ese Pokémon?", text: "Adivina los 1025 Pokémon por su silueta. Tu progreso se guarda.", ready: true },
-  { href: "/combate", title: "Combates", text: "Combate con el motor de Showdown contra otros miembros o contra la IA, con tu equipo o al azar.", ready: true },
-  { href: "/competitivo", title: "Competitivo", text: "Guía para empezar, tiers de Smogon, naturalezas, calculadora de estadísticas y sets en cada ficha.", ready: true },
-];
+const sprite = (id: number, size = 56, key: number | string = id) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img key={key} src={spriteUrl(id)} alt="" width={size} height={size} loading="lazy" className="px" />
+);
 
 export default async function HomePage() {
   const { member: me, access } = await getViewer();
   if (access !== "ok") redirect("/acceso");
-  const { data: members } = await db().from("members").select(PUBLIC_COLUMNS).not("pw_hash", "is", null).order("created_at");
+  const [{ data: members }, mine] = await Promise.all([
+    db().from("members").select(PUBLIC_COLUMNS).not("pw_hash", "is", null).order("created_at"),
+    me ? memberPreviews(me.id) : Promise.resolve(null),
+  ]);
+  const d = dailyPicks();
+  const total = pokemonCount();
+
+  const preview: Record<string, { body: React.ReactNode; foot: string }> = {
+    pokedex: {
+      body: <div className="pv-strip">{d.strip.map((p) => sprite(p.id, 64))}</div>,
+      foot: `${total} Pokémon y formas, de Kanto a Paldea`,
+    },
+    regiones: {
+      body: <div className="pv-map"><RegionMap region={d.region} mini /></div>,
+      foot: `Región del día: ${d.region.name}`,
+    },
+    tipos: {
+      body: (
+        <div className="pv-types">
+          <div><TypeBadge type={d.type} /></div>
+          <div className="pv-row"><span className="muted small">Fuerte contra</span><span className="pv-badges">{d.strong.length ? d.strong.map((t) => <TypeBadge key={t} type={t} small />) : <span className="small muted">nadie</span>}</span></div>
+          <div className="pv-row"><span className="muted small">Débil ante</span><span className="pv-badges">{d.weak.map((t) => <TypeBadge key={t} type={t} small />)}</span></div>
+        </div>
+      ),
+      foot: `Tipo del día: ${TYPE_NAME[d.type]}`,
+    },
+    movimientos: {
+      body: (
+        <div className="pv-move">
+          <b className="pv-big">{d.move.name}</b>
+          <div className="pv-badges"><TypeBadge type={d.move.type} small /><CatBadge cat={d.move.cat} /></div>
+          <div className="pv-stats mono small"><span>Pot. <b>{d.move.power ?? "—"}</b></span><span>Prec. <b>{d.move.acc ?? "—"}</b></span><span>PP <b>{d.move.pp ?? "—"}</b></span></div>
+        </div>
+      ),
+      foot: `Movimiento del día · ${CAT_NAME[d.move.cat]}`,
+    },
+    objetos: {
+      body: (
+        <div className="pv-item">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <span className="item-icon"><img src={itemSprite(d.item.slug)} alt="" width={40} height={40} loading="lazy" /></span>
+          <div style={{ minWidth: 0 }}><b>{d.item.name}</b><p className="small muted pv-clamp">{d.item.text}</p></div>
+        </div>
+      ),
+      foot: `Objeto del día · ${d.item.cat}`,
+    },
+    estados: {
+      body: (
+        <div className="pv-badges pv-conds">
+          {STATUS.slice(0, 6).map((c) => <span key={c.id} className="cond-short" style={{ "--c": c.color } as React.CSSProperties}>{c.name}</span>)}
+          {WEATHER.slice(0, 4).map((c) => <span key={c.id} className="pill">{c.name}</span>)}
+        </div>
+      ),
+      foot: `${STATUS.length} problemas de estado, climas y campos`,
+    },
+    combate: {
+      body: mine?.battles ? (
+        <div className="pv-nums">
+          <div><b className="pv-big mono">{mine.battles.open}</b><span className="small muted">{mine.battles.open === 1 ? "reto abierto" : "retos abiertos"}</span></div>
+          <div><b className="pv-big mono">{mine.battles.mine}</b><span className="small muted">{mine.battles.mine === 1 ? "combate tuyo en curso" : "combates tuyos en curso"}</span></div>
+        </div>
+      ) : <div className="pv-empty">Reta a otro miembro o practica contra la IA.</div>,
+      foot: "Contra la IA o contra el grupo",
+    },
+    equipos: {
+      body: mine?.teams?.count ? (
+        <div>
+          <div className="pv-strip">{mine.teams.sprites.map((id, i) => sprite(id, 56, i))}</div>
+          <div className="small muted" style={{ marginTop: 6 }}>Último: <b style={{ color: "var(--text)" }}>{mine.teams.name}</b></div>
+        </div>
+      ) : <div className="pv-empty">Aún no tienes equipos. Monta el primero o impórtalo de Showdown.</div>,
+      foot: mine?.teams ? `${mine.teams.count} ${mine.teams.count === 1 ? "equipo guardado" : "equipos guardados"}` : "Importa y exporta en formato Showdown",
+    },
+    competitivo: {
+      body: (
+        <div>
+          <div className="pv-strip">{d.ou.map((p) => sprite(p.id, 56))}</div>
+          <div className="pv-badges" style={{ marginTop: 8 }}>{TIERS.slice(1, 7).map((t) => <span key={t.id} className="pill">{t.id}</span>)}</div>
+        </div>
+      ),
+      foot: "Pokémon de OU del día y tiers de Smogon",
+    },
+    nuzlocke: {
+      body: mine?.nuzlocke ? (
+        <div className="pv-nums">
+          <div><b className="pv-big mono">{mine.nuzlocke.active}</b><span className="small muted">{mine.nuzlocke.active === 1 ? "sala activa" : "salas activas"}</span></div>
+          <div><b className="pv-big mono">{mine.nuzlocke.mine}</b><span className="small muted">{mine.nuzlocke.mine === 1 ? "sala tuya" : "salas tuyas"}</span></div>
+        </div>
+      ) : <div className="pv-empty">Crea una sala y comparte el código con el grupo.</div>,
+      foot: "Equipos, vidas y medallas en directo",
+    },
+    retos: {
+      body: <ul className="pv-list">{d.challenges.map((c) => <li key={c.id}>{sprite(c.mascot, 40)}<span><b>{c.name}</b><small className="muted">{c.players}</small></span></li>)}</ul>,
+      foot: "Reglas y generador para vuestras partidas",
+    },
+    hackroms: {
+      body: <ul className="pv-list">{d.hackroms.map((h) => <li key={h.id}>{sprite(h.mascot, 40)}<span><b>{h.name}</b><small className="muted">Basado en {h.base}</small></span></li>)}</ul>,
+      foot: "Solo información y enlace oficial",
+    },
+    trivia: {
+      body: mine?.trivia ? (
+        mine.trivia.score === null ? (
+          <div className="pv-nums"><div><b className="pv-big mono">5</b><span className="small muted">preguntas te esperan esta semana</span></div><div><b className="pv-big mono">{mine.trivia.players}</b><span className="small muted">ya han jugado</span></div></div>
+        ) : (
+          <div className="pv-nums"><div><b className="pv-big mono">{mine.trivia.score}/5</b><span className="small muted">tus aciertos esta semana</span></div><div><b className="pv-big mono">{mine.trivia.players}</b><span className="small muted">han jugado</span></div></div>
+        )
+      ) : <div className="pv-empty">Cinco preguntas nuevas cada lunes.</div>,
+      foot: mine?.trivia?.score === null ? "¡Aún no has jugado esta semana!" : "Preguntas nuevas el lunes",
+    },
+    siluetas: {
+      body: (
+        <div>
+          <div className="pv-strip">{d.silhouettes.map((p) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={p.id} src={spriteUrl(p.id)} alt="" width={56} height={56} loading="lazy" className="px silhouette" />
+          ))}</div>
+          {mine?.guess && (
+            <div className="pv-progress"><div className="bar"><div style={{ width: `${(mine.guess.found / 1025) * 100}%`, background: "var(--grad)" }} /></div><span className="mono small">{mine.guess.found}/1025</span></div>
+          )}
+        </div>
+      ),
+      foot: mine?.guess ? `Llevas ${mine.guess.found} de 1025` : "Adivina los 1025 Pokémon",
+    },
+  };
+
+  const card = (s: Section) => (
+    <Link key={s.id} href={s.href} className="card pv-card">
+      <div className="pv-head"><h3>{s.title}</h3><span className="go" aria-hidden="true">→</span></div>
+      <p className="small muted pv-text">{s.text}</p>
+      <div className="pv-body">{preview[s.id]?.body}</div>
+      <div className="pv-foot small">{preview[s.id]?.foot}</div>
+    </Link>
+  );
 
   return (
     <main className="container">
-      <section className="panel hero">
-        <div className="label">Poke KBT · Equipo KBT</div>
-        <h1 style={{ margin: "10px 0 8px", fontSize: "clamp(2rem, 5vw, 3rem)" }}>Hola, <span className="grad-text">{me?.display_name ?? "entrenador"}</span></h1>
-        <p className="muted" style={{ margin: 0, maxWidth: 560 }}>La web privada de Pokémon del equipo KBT. <b style={{ color: "var(--text)" }} className="mono">{pokemonCount()}</b> Pokémon y formas, de Kanto a Paldea.</p>
-        <div style={{ display: "flex", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
-          <Link href="/pokedex" className="btn btn-gold">Abrir la Pokédex</Link>
-          <Link href="/tipos" className="btn">Tabla de tipos</Link>
+      <section className="home-head">
+        <div>
+          <div className="label">Poke KBT · Equipo KBT</div>
+          <h1 className="home-title">Hola, <span className="grad-text">{me?.display_name ?? "entrenador"}</span></h1>
+          <p className="page-lead">La web privada de Pokémon del equipo KBT: {total} Pokémon y formas, de Kanto a Paldea, con combates, juegos y salas para jugar juntos.</p>
+          <nav className="jump-nav" aria-label="Ir a" style={{ marginTop: 18 }}>
+            {GROUPS.map((g) => <a key={g.id} href={`#${g.id}`} className="chip">{g.title}</a>)}
+            <a href="#miembros" className="chip">Miembros</a>
+          </nav>
         </div>
+        <Link href={`/pokedex/${d.pokemon.id}`} className="panel daily">
+          <div className="daily-text">
+            <span className="pill teal">Pokémon del día</span>
+            <b className="daily-name">{d.pokemon.name}</b>
+            <span className="mono small muted">{padDex(d.pokemon.dex)}</span>
+            <div className="pv-badges">{d.pokemon.types.map((t: TypeId) => <TypeBadge key={t} type={t} small />)}</div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={artworkUrl(d.pokemon.id)} alt={d.pokemon.name} width={150} height={150} className="daily-art" />
+        </Link>
       </section>
 
-      <h2 className="section-title">Secciones</h2>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}>
-        {SECTIONS.map((s, i) =>
-          s.ready && s.href ? (
-            <Link key={s.title} href={s.href} className="card section-card">
-              <span className="num">{String(i + 1).padStart(2, "0")}</span>
-              <span className="go" aria-hidden="true">→</span>
-              <h3>{s.title}</h3>
-              <p className="muted small" style={{ marginBottom: 0 }}>{s.text}</p>
-            </Link>
-          ) : (
-            <div key={s.title} className="card section-card" style={{ opacity: 0.55 }}>
-              <span className="num">{String(i + 1).padStart(2, "0")}</span>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <h3>{s.title}</h3><span className="pill">Próximamente</span>
-              </div>
-              <p className="muted small" style={{ marginBottom: 0 }}>{s.text}</p>
-            </div>
-          ),
-        )}
-      </div>
-
-      <h2 className="section-title" style={{ marginTop: 34 }}>Miembros ({members?.length ?? 0})</h2>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-        {(members as unknown as Profile[] | null)?.map((m) => (
-          <div key={m.id} className="card member-card">
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <Avatar profile={m} size={56} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700 }}>{m.display_name} <Tag text={m.tag_text} color={m.tag_color} /></div>
-                {m.bio && <div className="muted small" style={{ fontStyle: "italic" }}>“{m.bio}”</div>}
-                {m.favorite_type && <div style={{ marginTop: 4 }}><TypeBadge type={m.favorite_type as TypeId} small /></div>}
-              </div>
-            </div>
-            {m.dream_team.length > 0 && (
-              <div style={{ display: "flex", gap: 2, marginTop: 10 }}>
-                {m.dream_team.map((id, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={spriteUrl(id)} alt="" width={44} height={44} style={{ imageRendering: "pixelated" }} />
-                ))}
-              </div>
+      {GROUPS.map((g, gi) => (
+        <section key={g.id} id={g.id} className="block">
+          <h2 className="block-title"><span className="block-num mono">{String(gi + 1).padStart(2, "0")}</span>{g.title}</h2>
+          <p className="block-lead">{g.text}</p>
+          <div className="cards">
+            {SECTIONS.filter((s) => s.group === g.id).map(card)}
+            {g.id === "comunidad" && (
+              <a href="#miembros" className="card pv-card">
+                <div className="pv-head"><h3>Miembros</h3><span className="go" aria-hidden="true">↓</span></div>
+                <p className="small muted pv-text">Los entrenadores del equipo KBT, con su frase, tipo favorito y equipo soñado.</p>
+                <div className="pv-body">
+                  {members?.length ? <div className="pv-avatars">{(members as unknown as Profile[]).slice(0, 12).map((m) => <Avatar key={m.id} profile={m} size={44} />)}</div> : <div className="pv-empty">Aún no hay miembros con cuenta.</div>}
+                </div>
+                <div className="pv-foot small">{members?.length ?? 0} {members?.length === 1 ? "miembro" : "miembros"}</div>
+              </a>
             )}
           </div>
-        ))}
-      </div>
+        </section>
+      ))}
+
+      <section id="miembros" className="block">
+        <h2 className="block-title"><span className="block-num mono">04</span>Miembros <span className="muted">{members?.length ?? 0}</span></h2>
+        {members?.length ? (
+          <div className="cards">
+            {(members as unknown as Profile[]).map((m) => (
+              <div key={m.id} className="card member-card">
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  <Avatar profile={m} size={56} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700 }}>{m.display_name} <Tag text={m.tag_text} color={m.tag_color} /></div>
+                    {m.bio && <div className="muted small" style={{ fontStyle: "italic" }}>“{m.bio}”</div>}
+                    {m.favorite_type && <div style={{ marginTop: 4 }}><TypeBadge type={m.favorite_type as TypeId} small /></div>}
+                  </div>
+                </div>
+                {m.dream_team.length > 0 && <div className="pv-strip" style={{ marginTop: 10 }}>{m.dream_team.map((id, i) => sprite(id, 44, i))}</div>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty"><b>Aún no hay miembros con cuenta</b>Aparecerán aquí en cuanto entren por primera vez con su código.</div>
+        )}
+      </section>
     </main>
   );
 }

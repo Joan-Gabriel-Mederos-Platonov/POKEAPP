@@ -1,13 +1,14 @@
 "use client";
 // Poke KBT · src/components/MoreMenu.tsx
-// Menú "Más" de la barra superior: próximas secciones, abrir/cerrar gestión (panel de admin) e instalar la app.
+// Menú "Más" de la barra superior: secciones que no caben en la barra (por grupos), gestión (panel de admin)
+// e instalar la app. En el móvil las secciones ya están en la fila desplazable y aquí solo queda lo demás.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_KEY, adminApi } from "@/lib/client-api";
+import { GROUPS, SECTIONS } from "@/lib/sections";
 
-const EXTRA = [{ href: "/equipos", label: "Teambuilder" }, { href: "/combate", label: "Combates" }, { href: "/competitivo", label: "Competitivo" }, { href: "/trivia", label: "Trivia semanal" }, { href: "/siluetas", label: "¿Quién es ese Pokémon?" }, { href: "/nuzlocke", label: "Salas de Nuzlocke" }, { href: "/retos", label: "Retos" }, { href: "/hackroms", label: "Hackroms" }];
-const SOON: string[] = [];
+const MENU = GROUPS.map((g) => ({ ...g, items: SECTIONS.filter((s) => s.group === g.id && s.place !== "bar") })).filter((g) => g.items.length);
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> };
 
@@ -16,9 +17,12 @@ export default function MoreMenu() {
   const [open, setOpen] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [install, setInstall] = useState<InstallEvent | null>(null);
+  const [howto, setHowto] = useState(false);
+  const [standalone, setStandalone] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setStandalone(window.matchMedia("(display-mode: standalone)").matches);
     const onInstall = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
     window.addEventListener("beforeinstallprompt", onInstall);
     return () => window.removeEventListener("beforeinstallprompt", onInstall);
@@ -48,23 +52,17 @@ export default function MoreMenu() {
       </button>
       {open && (
         <div className="more-menu" role="menu">
-          <div className="more-nav">
-            <Link href="/" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Inicio</Link>
-            <Link href="/pokedex" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Pokédex</Link>
-            <Link href="/regiones" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Regiones</Link>
-            <Link href="/movimientos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Movimientos</Link>
-            <Link href="/objetos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Objetos</Link>
-            <Link href="/estados" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Estados, climas y campos</Link>
-            <Link href="/tipos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>Tabla de tipos</Link>
+          <div className="more-links">
+            {MENU.map((g) => (
+              <div key={g.id} className={g.items.every((i) => i.place === "wide") ? "more-group more-wide" : "more-group"}>
+                <div className="more-head">{g.title}</div>
+                {g.items.map((l) => (
+                  <Link key={l.href} href={l.href} className={`more-item${l.place === "wide" ? " more-wide" : ""}`} role="menuitem" onClick={() => setOpen(false)}>{l.title}</Link>
+                ))}
+              </div>
+            ))}
             <hr />
           </div>
-          {EXTRA.map((l) => (
-            <Link key={l.href} href={l.href} className="more-item" role="menuitem" onClick={() => setOpen(false)}>{l.label}</Link>
-          ))}
-          {SOON.map((s) => (
-            <span key={s} className="more-item soon" role="menuitem" aria-disabled="true">{s}<small>Pronto</small></span>
-          ))}
-          <hr />
           {admin ? (
             <>
               <Link href="/admin" className="more-item" role="menuitem" onClick={() => setOpen(false)}>⚙ Ir a gestión</Link>
@@ -73,11 +71,12 @@ export default function MoreMenu() {
           ) : (
             <Link href="/admin" className="more-item" role="menuitem" onClick={() => setOpen(false)}>⚙ Abrir gestión</Link>
           )}
-          {install && (
-            <>
-              <hr />
-              <button className="more-item" role="menuitem" onClick={async () => { setOpen(false); await install.prompt(); setInstall(null); }}>⤓ Instalar app</button>
-            </>
+          {!standalone && <hr />}
+          {!standalone && <button className="more-item" role="menuitem" onClick={async () => {
+            if (install) { setOpen(false); await install.prompt(); setInstall(null); } else setHowto(!howto);
+          }}>⤓ Instalar app</button>}
+          {howto && !install && (
+            <p className="more-howto">En Chrome o Edge: menú ⋮ → <b>Instalar Poke KBT</b>. En iPhone (Safari): botón Compartir → <b>Añadir a pantalla de inicio</b>.</p>
           )}
         </div>
       )}
