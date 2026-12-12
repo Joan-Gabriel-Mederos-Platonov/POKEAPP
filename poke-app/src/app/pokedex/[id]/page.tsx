@@ -167,7 +167,7 @@ export default async function PokemonPage({ params }: Params) {
       </section>
 
       <div className="dex-trio">
-          <section className="panel panel-pad">
+          <section className="panel panel-pad dex-stats">
             <h2 className="section-title">Estadísticas base</h2>
             {(Object.keys(STAT_LABEL) as (keyof typeof STAT_LABEL)[]).map((k) => (
               <div key={k} className="stat-row">
@@ -181,7 +181,7 @@ export default async function PokemonPage({ params }: Params) {
             </div>
           </section>
 
-          <section className="panel panel-pad">
+          <section className="panel panel-pad dex-compact dex-abil">
             <h2 className="section-title">Habilidades</h2>
             <div className="dex-fill">
             {p.abilities.map((a) => (
@@ -193,22 +193,26 @@ export default async function PokemonPage({ params }: Params) {
             </div>
           </section>
 
-          <section className="panel panel-pad">
-            <h2 className="section-title">Debilidades y resistencias</h2>
-            <div className="dex-fill">
-            {(["4", "2", "0.5", "0.25", "0"] as const).map((k) =>
-              defense[k].length ? (
-                <div key={k} className="dex-weak">
-                  <span style={{ width: 120 }} className="small">
-                    <b style={{ color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--ok)" }}>×{formatMultiplier(Number(k))}</b>{" "}
-                    <span className="muted">{k === "4" ? "Muy débil" : k === "2" ? "Débil" : k === "0" ? "Inmune" : k === "0.25" ? "Muy resistente" : "Resistente"}</span>
-                  </span>
-                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>{defense[k].map((t) => <TypeBadge key={t} type={t} small />)}</div>
-                </div>
-              ) : null,
-            )}
-            </div>
-          </section>
+          {([
+            { title: "Debilidades", keys: ["4", "2"] },
+            { title: "Resistencias e inmunidades", keys: ["0.5", "0.25", "0"] },
+          ] as const).map((g) => (
+            <section key={g.title} className="panel panel-pad dex-compact">
+              <h2 className="section-title">{g.title}</h2>
+              {g.keys.map((k) =>
+                defense[k].length ? (
+                  <div key={k} className="dex-weak">
+                    <span className="small">
+                      <b style={{ color: Number(k) > 1 ? "var(--danger)" : Number(k) === 0 ? "var(--muted)" : "var(--ok)" }}>×{formatMultiplier(Number(k))}</b>{" "}
+                      <span className="muted">{k === "4" ? "Muy débil" : k === "2" ? "Débil" : k === "0" ? "Inmune" : k === "0.25" ? "Muy resistente" : "Resistente"}</span>
+                    </span>
+                    <div>{defense[k].map((t) => <TypeBadge key={t} type={t} small />)}</div>
+                  </div>
+                ) : null,
+              )}
+              {g.keys.every((k) => !defense[k].length) && <p className="muted small" style={{ margin: 0 }}>Ninguna.</p>}
+            </section>
+          ))}
       </div>
 
       <section className="panel panel-pad dex-block">

@@ -1385,13 +1385,20 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .glos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 @media (max-width: 760px) { .comp-two { grid-template-columns: 1fr; } }
 
-/* Ficha de Pokémon: filas de la misma altura, columnas iguales y sin huecos */
-.dex-trio { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
-.dex-trio > .panel { display: flex; flex-direction: column; min-width: 0; }
-.dex-fill { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-.dex-ability, .dex-weak { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 40%, transparent); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-.dex-weak > span { width: auto !important; }
+/* Ficha de Pokémon: estadísticas a la izquierda (2 filas) y 3 bloques compactos a la derecha */
+.dex-trio { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.dex-trio > .panel { min-width: 0; }
+.dex-stats { grid-row: span 2; }
+.dex-abil { grid-column: span 2; }
+.dex-compact { padding: 16px 18px; }
+.dex-compact .section-title { margin-bottom: 10px; }
+.dex-fill { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.dex-ability { background: color-mix(in srgb, var(--bg) 40%, transparent); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; min-width: 0; line-height: 1.3; }
+.dex-weak { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.dex-weak:last-of-type { margin-bottom: 0; }
+.dex-weak > span { min-width: 112px; }
 .dex-weak > div { display: flex; gap: 4px; flex-wrap: wrap; }
 .dex-block { margin-top: 14px; }
 .dex-trio .stat-row:last-child { margin-bottom: 0; }
-@media (max-width: 1000px) { .dex-trio { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .dex-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dex-stats, .dex-abil { grid-column: 1 / -1; grid-row: auto; } }
+@media (max-width: 600px) { .dex-trio { grid-template-columns: 1fr; } }
