@@ -8,6 +8,7 @@ import type { BState, Side } from "@/lib/battle/protocol";
 import type { Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
 import $ from "jquery";
+import { SD } from "@/lib/teams";
 import { backSpriteUrl, battleSpriteUrl, spriteUrl } from "@/lib/pokemon";
 import type { BattleScene, PokemonSprite, SpriteData } from "@/lib/battle/sd/scene";
 
@@ -30,9 +31,9 @@ const HAZARD_PIECES: Record<string, { img: string; x: number; y: number; scale: 
 };
 const STATUS_TINT: Record<string, string> = { brn: "sepia(1) saturate(4) hue-rotate(-30deg) brightness(.95)", psn: "sepia(1) saturate(3) hue-rotate(235deg) brightness(.9)", tox: "sepia(1) saturate(3) hue-rotate(235deg) brightness(.9)", par: "sepia(1) saturate(5) hue-rotate(5deg) brightness(1.1)", slp: "grayscale(.7) brightness(.7)", frz: "sepia(1) saturate(3) hue-rotate(150deg) brightness(1.15)" };
 
-type SdModule = typeof import("@/lib/battle/sd/scene") & { moves: typeof import("@/lib/battle/sd/moves").BattleMoveAnims };
+type SdModule = typeof import("@/lib/battle/sd/scene") & { moves: typeof import("@/lib/battle/sd/moves").BattleMoveAnims; fallbackAnim: typeof import("@/lib/battle/sd/fallback").fallbackAnim };
 let sdPromise: Promise<SdModule> | null = null;
-const loadSd = () => (sdPromise ??= Promise.all([import("@/lib/battle/sd/scene"), import("@/lib/battle/sd/moves")]).then(([s, m]) => ({ ...s, moves: m.BattleMoveAnims })));
+const loadSd = () => (sdPromise ??= Promise.all([import("@/lib/battle/sd/scene"), import("@/lib/battle/sd/moves"), import("@/lib/battle/sd/fallback")]).then(([s, m, f]) => ({ ...s, moves: m.BattleMoveAnims, fallbackAnim: f.fallbackAnim })));
 
 // Tamaño de cada sprite (se mide al cargarlo); primero el animado y, si no hay, el normal
 const spriteCache = new Map<string, Promise<SpriteData>>();
@@ -235,8 +236,11 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
           if (!attacker) return;
           const defender = fx.miss ? missed.current![fx.to] : target(fx.to, fx.toPos);
           sc.startAnimations();
-          const anim = mod.moves[fx.move] ?? mod.moves.tackle;
-          try { anim.anim(sc, [attacker, defender]); } catch (e) { console.error(e); }
+          const known = mod.moves[fx.move];
+          try {
+            if (known) known.anim(sc, [attacker, defender]);
+            else { const row = SD.moves[fx.move]; mod.fallbackAnim(sc, [attacker, defender], row?.[2] ?? "normal", row?.[3] ?? "fisico", fx.from === fx.to && fx.fromPos === fx.toPos); }
+          } catch (e) { console.error(e); }
           return sc.finishAnimations();
         }
         case "prepare": {

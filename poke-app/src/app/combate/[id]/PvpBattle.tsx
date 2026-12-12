@@ -61,7 +61,7 @@ export default function PvpBattle({ id }: { id: string }) {
       </div>
       {actionError && <p className="small" style={{ color: "var(--danger)" }}>{actionError}</p>}
       <BattleBoard
-        state={state} request={request} canAct={view.status !== "finished" && !view.chosen && !sending && !!request} fx={fx} busy={busy} scene={sceneFor(view.code).id} runner={runner}
+        state={state} raw={log} request={request} canAct={view.status !== "finished" && !view.chosen && !sending && !!request} fx={fx} busy={busy} scene={sceneFor(view.code).id} runner={runner}
         waitingText={waitingText}
         onChoose={(c) => act("choose", { choice: c })}
         finished={finished ? (

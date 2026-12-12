@@ -1,39 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { startBattle, type BattleSetup, type Difficulty, type Engine } from "@/lib/battle/engine";
-import { STATUS_SHORT, activeMons, type BMon, type BState, type Request, type Side } from "@/lib/battle/protocol";
+import { activeMons, type BState, type Request } from "@/lib/battle/protocol";
 import { useBattlePlayback } from "@/lib/battle/playback";
 import { SCENES, type Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
 import { moveSound, hitSound } from "@/lib/battle/sfx";
 import { playCry, setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
-import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
+import { spriteUrl } from "@/lib/pokemon";
 import BattleStage from "./BattleStage";
 import DoublesPanel from "./DoublesPanel";
-import { SD, dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
+import { BattleLog, ExportTools, FieldPanel, GimmickPicker, MonInfo, MoveGrid, TeamStrip, gimmickSuffix, hpColor, ownPokes, type Gimmick } from "./battle-ui";
+import { SD, dexIdFromSd, itemName, abilityName, toId } from "@/lib/teams";
 
-const hpColor = (p: number) => (p > 50 ? "var(--ok)" : p > 20 ? "#e9b100" : "var(--danger)");
-const typeName = (t: string) => (t === "stellar" ? "Astral" : TYPE_NAME[t as TypeId] ?? t);
-const typeColor = (t: string) => (t === "stellar" ? "#5b8bd6" : TYPE_COLOR[t as TypeId] ?? "#888");
-const BOOST_SHORT: Record<string, string> = { atk: "Atq", def: "Def", spa: "AtE", spd: "DfE", spe: "Vel", accuracy: "Pre", evasion: "Eva" };
-
-/** Nombre, vida, estado y cambios de estadísticas de un Pokémon (encima del campo). */
-function MonInfo({ m, side, exact }: { m: BMon | null; side: Side; exact?: { hp: number; maxhp: number } }) {
-  if (!m) return null;
-  const pct = Math.max(0, Math.round((m.hp / m.maxhp) * 100));
-  return (
-    <div className={`b-info b-info-${side} ${m.fainted ? "fnt" : ""}`}>
-      <div className="b-name"><b>{m.name}</b> <span className="muted small">Nv. {m.level}</span></div>
-      <div className="b-hp"><div style={{ width: `${pct}%`, background: hpColor(pct) }} /></div>
-      <div className="small" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <span className="mono">{exact ? `${exact.hp}/${exact.maxhp}` : `${pct} %`}</span>
-        {m.status && <span className={`b-status ${m.status}`}>{STATUS_SHORT[m.status] ?? m.status}</span>}
-        {m.tera && <span className="b-tera" style={{ background: typeColor(m.tera) }}>Tera {typeName(m.tera)}</span>}
-        {Object.entries(m.boosts).filter(([, v]) => v).map(([k, v]) => <span key={k} className={`b-boost ${v > 0 ? "up" : "down"}`}>{BOOST_SHORT[k] ?? k} {v > 0 ? "+" : ""}{v}</span>)}
-      </div>
-    </div>
-  );
-}
 
 function SoundToggle() {
   const [on, setOn] = useState(true);
@@ -76,18 +55,18 @@ export function useBattleMusic(seed: string, started: boolean, result: "win" | "
 
 const WEATHER_CLASS: Record<string, string> = { sol: "sun", "sol intenso": "sun", lluvia: "rain", diluvio: "rain", "tormenta de arena": "sand", nieve: "snow", granizo: "snow" };
 
-export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner, spectator }: {
+export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner, spectator, raw = "" }: {
   state: BState; request: Request | null; canAct: boolean; waitingText: string; onChoose: (c: string) => void;
-  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner; spectator?: boolean;
+  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner; spectator?: boolean; raw?: string;
 }) {
   const sceneInfo = SCENES.find((x) => x.id === scene) ?? SCENES[0];
-  const [tera, setTera] = useState(false);
+  const [gimmick, setGimmick] = useState<Gimmick>("");
   const logRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [state.log.length]);
-  const choose = (c: string) => { unlockAudio(); setTera(false); onChoose(c); };
+  const choose = (c: string) => { unlockAudio(); setGimmick(""); onChoose(c); };
   const req = request;
   const dbl = state.doubles;
   const mons1 = activeMons(state, "p1"), mons2 = activeMons(state, "p2");
+  const own = ownPokes(req);
   const mySide = req?.side?.pokemon as { ident: string; details: string; condition: string; active: boolean; item: string; baseAbility: string; teraType: string; moves: string[] }[] | undefined;
   const activeReq = req?.active?.[0];
   const exactOf = (pos: number) => {
@@ -115,20 +94,19 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
               <span className="b-top-right"><span className="small b-chip">{state.turn ? `Turno ${state.turn}` : sceneInfo.name}{state.weather ? ` · ${state.weather}` : ""}</span><SoundToggle /></span>
             </div>
             <div className={`b-infos b-infos-p2 ${dbl ? "dbl" : ""}`}>{mons2.map((m, k) => <MonInfo key={k} m={m} side="p2" />)}</div>
-            <div className={`b-infos b-infos-p1 ${dbl ? "dbl" : ""}`}>{mons1.map((m, k) => <MonInfo key={k} m={m} side="p1" exact={exactOf(k)} />)}</div>
+            <div className={`b-infos b-infos-p1 ${dbl ? "dbl" : ""}`}>{mons1.map((m, k) => <MonInfo key={k} m={m} side="p1" own={m ? own.get(m.key) : undefined} exact={exactOf(k)} />)}</div>
           </div>
         </BattleStage>
-        {(state.hazards.p1.length > 0 || state.hazards.p2.length > 0) && (
-          <div className="small b-hazards">
-            {state.hazards.p2.length > 0 && <span className="b-chip">{spectator ? `Lado de ${state.names.p2}` : "Lado rival"}: {state.hazards.p2.map((h) => moveName(h)).join(", ")}</span>}
-            {state.hazards.p1.length > 0 && <span className="b-chip">{spectator ? `Lado de ${state.names.p1}` : "Tu lado"}: {state.hazards.p1.map((h) => moveName(h)).join(", ")}</span>}
-          </div>
-        )}
+        <FieldPanel state={state} spectator={spectator} />
+        <div className="bt-teams">
+          <TeamStrip state={state} side="p2" label={spectator ? state.names.p2 || "Jugador 2" : state.names.p2 || "Rival"} />
+          <TeamStrip state={state} side="p1" own={spectator ? undefined : own} label={spectator ? state.names.p1 || "Jugador 1" : "Tu equipo"} />
+        </div>
         {notice}
       </section>
 
       <section className="panel panel-pad b-controls">
-        {finished ?? (
+        {finished ? <>{finished}<ExportTools state={state} raw={raw} /></> : (
           <>
             {state.error && <p className="small" style={{ color: "var(--danger)", marginTop: 0 }}>No se puede hacer eso: {state.error}</p>}
             {!act && <p className="small muted" style={{ marginTop: 0 }}>{busy && canAct ? "Turno en curso…" : waitingText}</p>}
@@ -145,22 +123,9 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
             {act && !dbl && !forceSwitch && !preview && activeReq && (
               <>
                 <div className="label" style={{ marginBottom: 8 }}>Ataques</div>
-                <div className="b-moves">
-                  {activeReq.moves.map((m: { id: string; move: string; pp: number; maxpp: number; disabled?: boolean }, i: number) => {
-                    const t = moveType(toId(m.id));
-                    return (
-                      <button key={i} type="button" className="b-move" style={{ "--mt": typeColor(t) } as React.CSSProperties} disabled={!!m.disabled || m.pp === 0} onClick={() => choose(`move ${i + 1}${tera ? " terastallize" : ""}`)}>
-                        <b>{moveName(toId(m.id))}</b>
-                        <span>{typeName(t)}{m.maxpp ? ` · PP ${m.pp}/${m.maxpp}` : ""}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {activeReq.canTerastallize && (
-                  <label className="b-teracheck small">
-                    <input type="checkbox" checked={tera} onChange={(e) => setTera(e.target.checked)} /> Teracristalizar al tipo <b style={{ color: typeColor(toId(activeReq.canTerastallize)) }}>{typeName(toId(activeReq.canTerastallize))}</b>
-                  </label>
-                )}
+                <MoveGrid moves={activeReq.moves} mon={mons1[0]} own={mons1[0] ? own.get(mons1[0].key) : undefined} foe={mons2[0]} gimmick={gimmick} zMoves={activeReq.canZMove}
+                  onPick={(i) => choose(`move ${i + 1}${gimmickSuffix(gimmick)}`)} />
+                <GimmickPicker act={activeReq} gimmick={gimmick} setGimmick={setGimmick} />
               </>
             )}
             {act && !dbl && mySide && (
@@ -190,10 +155,7 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
       </section>
 
       <section className="panel panel-pad b-log-wrap">
-        <h2 className="section-title">Registro</h2>
-        <div className="b-log" ref={logRef}>
-          {state.log.map((l, i) => <div key={i} className={`b-line ${l.kind ?? ""}`}>{l.text}</div>)}
-        </div>
+        <BattleLog lines={state.log} logRef={logRef} />
       </section>
     </div>
   );
@@ -237,7 +199,7 @@ export default function BattleView({ setup, playerName, difficulty, sceneId, onF
 
   return (
     <BattleBoard
-      state={state} request={state.request} canAct={!sent && state.winner === null && !loading} fx={fx} busy={busy} scene={scene} runner={runner}
+      state={state} raw={log} request={state.request} canAct={!sent && state.winner === null && !loading} fx={fx} busy={busy} scene={scene} runner={runner}
       waitingText={loading ? "Cargando el motor de combate…" : sent ? "Esperando a la IA…" : "Esperando…"}
       onChoose={(c) => { setSent(true); engine.current?.choose(c); }}
       notice={loading ? <p className="muted small b-chip" style={{ textAlign: "center", position: "relative" }}>Cargando el motor de combate…</p> : null}
