@@ -24,7 +24,7 @@ export const SECTIONS: Section[] = [
   { id: "combate", href: "/combate", label: "Combates", title: "Combates", group: "jugar", place: "bar", text: "Motor de Showdown contra otros miembros o contra la IA." },
   { id: "equipos", href: "/equipos", label: "Teambuilder", title: "Teambuilder", group: "jugar", place: "bar", text: "Equipos con movimientos, objetos, EVs y Teratipo, en formato Showdown." },
   { id: "torneos", href: "/torneos", label: "Torneos", title: "Torneos", group: "jugar", place: "more", text: "Eliminatorias entre miembros con cuadro, usando los combates PvP." },
-  { id: "competitivo", href: "/competitivo", label: "Competitivo", title: "Competitivo", group: "jugar", place: "more", text: "Guía, tiers de Smogon, naturalezas y calculadora de estadísticas." },
+  { id: "competitivo", href: "/competitivo", label: "Competitivo", title: "Competitivo", group: "jugar", place: "more", text: "Guía, tiers de Smogon, naturalezas, calculadora de estadísticas y calculadora de daño." },
   { id: "nuzlocke", href: "/nuzlocke", label: "Nuzlocke", title: "Salas de Nuzlocke", group: "jugar", place: "more", text: "Crea una sala y seguid en directo equipos, vidas, medallas y muertes." },
   { id: "shiny", href: "/shiny", label: "Shiny hunting", title: "Shiny hunting", group: "jugar", place: "more", text: "Contador de encuentros por Pokémon y juego, con probabilidades, histórico y suerte." },
   { id: "retos", href: "/retos", label: "Retos", title: "Retos", group: "jugar", place: "more", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador." },

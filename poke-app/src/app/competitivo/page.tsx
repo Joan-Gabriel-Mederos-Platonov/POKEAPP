@@ -71,6 +71,7 @@ export default function CompetitivePage() {
         <a href="#comparador" className="chip">Comparador</a>
         <a href="#equipo" className="chip">Tu equipo</a>
         <a href="#calculadora" className="chip">Calculadora</a>
+        <Link href="/competitivo/dano" className="chip">Calculadora de daño</Link>
         <a href="#objetos" className="chip">Objetos</a>
         <a href="#glosario" className="chip">Glosario</a>
       </nav>
@@ -168,6 +169,7 @@ export default function CompetitivePage() {
         <p className="small muted" style={{ marginTop: 0 }}>Elige un Pokémon, el nivel, la naturaleza y reparte EVs e IVs. Verás las estadísticas finales como en el juego.</p>
         <StatCalculator natures={NATURES} />
         </div>
+        <p className="small" style={{ marginTop: 10 }}><Link href="/competitivo/dano" className="move-link">¿Cuánto daño hace un ataque? Abre la calculadora de daño →</Link></p>
       </section>
 
       <section id="objetos" className="block">
