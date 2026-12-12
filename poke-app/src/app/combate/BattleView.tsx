@@ -197,14 +197,14 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
   );
 }
 
-export default function BattleView({ setup, playerName, difficulty, onExit, onRematch }: {
-  setup: BattleSetup; playerName: string; difficulty: Difficulty; onExit: () => void; onRematch: () => void;
+export default function BattleView({ setup, playerName, difficulty, sceneId, onFinish, onExit, onRematch }: {
+  setup: BattleSetup; playerName: string; difficulty: Difficulty; sceneId?: string; onFinish?: (result: "win" | "lose" | "tie", turns: number) => void; onExit: () => void; onRematch: () => void;
 }) {
   const [log, setLog] = useState("");
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [sent, setSent] = useState(false);
-  const [scene] = useState(() => SCENES[Math.floor(Math.random() * SCENES.length)].id);
+  const [scene] = useState(() => (sceneId && SCENES.some((x) => x.id === sceneId) ? sceneId : SCENES[Math.floor(Math.random() * SCENES.length)].id));
   const [seed] = useState(() => String(Math.random()));
   const engine = useRef<Engine | null>(null);
   const runner: FxRunner = useRef(null);
@@ -223,6 +223,13 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
 
   const done = state.winner !== null && !busy;
   useBattleMusic(seed, !loading && !failed, done ? (state.winner === playerName ? "win" : state.winner === "" ? "tie" : "lose") : null);
+
+  const reported = useRef(false);
+  useEffect(() => {
+    if (!done || reported.current) return;
+    reported.current = true;
+    onFinish?.(state.winner === playerName ? "win" : state.winner === "" ? "tie" : "lose", state.turn);
+  }, [done, state.winner, state.turn, playerName, onFinish]);
 
   if (failed) return <section className="panel panel-pad"><p>No se ha podido empezar el combate.</p><button type="button" className="btn" onClick={onExit}>Volver</button></section>;
 

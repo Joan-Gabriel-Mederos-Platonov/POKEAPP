@@ -6,6 +6,7 @@ import { battlesApi, teamsApi } from "@/lib/client-api";
 import { PVP_FORMATS, pvpFormatName, type BattleSummary } from "@/lib/pvp";
 import { importTeam, teamProblems, type SavedTeam } from "@/lib/teams";
 import { pokemonName } from "@/components/PokemonPicker";
+import TeamCards from "@/components/TeamCards";
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -100,12 +101,18 @@ export default function PvpLobby() {
       <div className="cards cards-2">
         <section className="panel panel-pad">
           <h2 className="section-title">Crear un reto</h2>
-          <label className="pvp-field"><span className="label">Formato</span>
-            <select className="input" value={format} onChange={(e) => setFormat(e.target.value)}>
-              {PVP_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
-          </label>
-          {needsTeam(format) && <label className="pvp-field"><span className="label">Tu equipo</span><TeamSelect teams={teams} value={team} onChange={setTeam} /></label>}
+          <div className="pvp-field"><span className="label">Formato</span>
+            <div className="opt-grid">
+              {PVP_FORMATS.map((f) => (
+                <button key={f.id} type="button" className={`card opt opt-sm ${format === f.id ? "on" : ""}`} onClick={() => setFormat(f.id)}>
+                  <span className="opt-icon">{f.team ? "🛡️" : "🎲"}</span>
+                  <b>{pvpFormatName(f.id)}</b>
+                  <span className="small muted">{f.team ? "Con tu equipo" : "Equipos al azar"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {needsTeam(format) && <div className="pvp-field"><span className="label">Tu equipo</span><TeamCards teams={teams} value={team} onChange={setTeam} /></div>}
           <button type="button" className="btn btn-gold" onClick={create} disabled={busy || (needsTeam(format) && !team)}>Crear reto</button>
           {myOpen.length > 0 && (
             <>

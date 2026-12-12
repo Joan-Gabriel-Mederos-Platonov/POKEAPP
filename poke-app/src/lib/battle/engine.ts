@@ -3,8 +3,10 @@
 // El jugador es p1; la IA es p2 y decide leyendo el estado real del combate.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export type Difficulty = "easy" | "normal";
-export type BattleSetup = { mode: "random" } | { mode: "team"; team: string };
+export type Difficulty = "easy" | "normal" | "hard";
+/** Opciones del rival: nº de Pokémon (0 = igual que el tuyo / 6) y nivel (0 = el de Random Battle / 100). */
+export type AiOptions = { size?: number; level?: number };
+export type BattleSetup = ({ mode: "random" } | { mode: "team"; team: string }) & AiOptions;
 export type Engine = { choose: (choice: string) => void; stop: () => void };
 
 const AI_NAME = "IA de Poke KBT";
@@ -19,14 +21,22 @@ export async function startBattle(setup: BattleSetup, playerName: string, diffic
   let format = "gen9randombattle";
   let p1: any = { name: playerName };
   let p2: any = { name: AI_NAME };
+  const clampSize = (n: number) => Math.max(1, Math.min(6, n));
   if (setup.mode === "team") {
     format = "gen9customgame";
     const mine = Teams.import(setup.team);
     if (!mine?.length) throw new Error("Equipo vacío");
     const ai = Teams.generate("gen9randombattle");
-    for (const s of ai) s.level = 100;
+    for (const s of ai) s.level = setup.level || 100;
     p1 = { ...p1, team: Teams.pack(mine) };
-    p2 = { ...p2, team: Teams.pack(ai.slice(0, Math.max(1, Math.min(6, mine.length)))) };
+    p2 = { ...p2, team: Teams.pack(ai.slice(0, clampSize(setup.size || mine.length))) };
+  } else if ((setup.size && setup.size < 6) || setup.level) {
+    // Random Battle con menos Pokémon o con otro nivel: ambos equipos se generan al azar y se recortan
+    format = "gen9customgame";
+    const size = clampSize(setup.size || 6);
+    const mk = () => { const t = Teams.generate("gen9randombattle").slice(0, size); if (setup.level) for (const s of t) s.level = setup.level; return Teams.pack(t); };
+    p1 = { ...p1, team: mk() };
+    p2 = { ...p2, team: mk() };
   }
 
   let stopped = false;
@@ -135,13 +145,20 @@ export function aiChoose(req: any, battle: any, difficulty: Difficulty): string 
 
   const me = battle.p2.active[0];
   const foe = battle.p1.active[0];
-  const scored = usable.map((m: any) => ({ slot: m.slot, id: m.id, score: moveScore(battle, me, foe, m.id) * (0.85 + Math.random() * 0.3) }));
+  const hard = difficulty === "hard";
+  const noise = hard ? 0.97 + Math.random() * 0.06 : 0.85 + Math.random() * 0.3;
+  const scored = usable.map((m: any) => {
+    let score = moveScore(battle, me, foe, m.id) * noise;
+    if (hard && foe) score += koBonus(battle, me, foe, m.id);
+    return { slot: m.slot, id: m.id, score };
+  });
   scored.sort((a: any, b: any) => b.score - a.score);
   const best = scored[0];
 
   // Cambiar si no hace nada útil y hay alguien mejor en el banquillo
   const canSwitch = !act.trapped && !act.maybeTrapped && req.side.pokemon.some((p: any) => !p.active && !p.condition.endsWith(" fnt"));
-  if (canSwitch && best.score < 25 && Math.random() < 0.7) {
+  const threatened = hard && foe ? foeThreat(battle, me, foe) >= 0.6 && best.score < 120 : false;
+  if (canSwitch && ((best.score < (hard ? 35 : 25) && Math.random() < (hard ? 0.9 : 0.7)) || (threatened && Math.random() < 0.5))) {
     const n = bestSwitch(req, battle);
     if (n > 0) return `switch ${n}`;
   }
@@ -152,6 +169,30 @@ export function aiChoose(req: any, battle: any, difficulty: Difficulty): string 
     if ((mv.type === tera && mv.category !== "Status") || me.hp / me.maxhp < 0.35) choice += " terastallize";
   }
   return choice;
+}
+
+/** Estimación de daño (fracción de la vida actual del objetivo) de un movimiento de ataque. */
+function dmgFrac(battle: any, user: any, target: any, id: string): number {
+  const mv = battle.dex.moves.get(id);
+  if (mv.category === "Status" || !mv.basePower) return 0;
+  const phys = mv.category === "Physical";
+  const atk = (phys ? user.storedStats?.atk : user.storedStats?.spa) || 150;
+  const def = (phys ? target.storedStats?.def : target.storedStats?.spd) || 150;
+  const eff = effectiveness(battle, mv.type, target);
+  const base = ((2 * (user.level || 100)) / 5 + 2) * mv.basePower * (atk / def) / 50 + 2;
+  const acc = mv.accuracy === true ? 1 : mv.accuracy / 100;
+  return (base * eff * (user.hasType(mv.type) ? 1.5 : 1) * 0.925 * acc) / Math.max(1, target.hp);
+}
+/** Gran premio a un movimiento que puede rematar al rival (y más si tiene prioridad o si la IA es más lenta). */
+function koBonus(battle: any, me: any, foe: any, id: string): number {
+  const f = dmgFrac(battle, me, foe, id);
+  if (f < 1) return 0;
+  const mv = battle.dex.moves.get(id);
+  return 120 + (mv.priority > 0 ? 60 : 0);
+}
+/** Mayor daño (fracción de la vida de la IA) que puede hacerle el rival con sus movimientos conocidos. */
+function foeThreat(battle: any, me: any, foe: any): number {
+  return Math.max(0, ...foe.moveSlots.map((m: any) => dmgFrac(battle, foe, me, m.id)));
 }
 
 function randomSwitch(req: any): number {

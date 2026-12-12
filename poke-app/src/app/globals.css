@@ -1402,3 +1402,30 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .dex-trio .stat-row:last-child { margin-bottom: 0; }
 @media (max-width: 1000px) { .dex-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dex-stats, .dex-abil { grid-column: 1 / -1; grid-row: auto; } }
 @media (max-width: 600px) { .dex-trio { grid-template-columns: 1fr; } }
+
+/* ——— Combates: preparación visual ——— */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; align-items: stretch; }
+.opt-grid.opt-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; cursor: pointer; font: inherit; color: var(--text); height: 100%; }
+.opt.opt-sm { padding: 12px; gap: 3px; }
+.opt:hover { border-color: var(--border-strong); }
+.opt.on { border-color: var(--red-1); box-shadow: inset 0 0 0 1px var(--red-1); background: color-mix(in srgb, var(--red-1) 8%, var(--panel-2)); }
+.opt-icon { font-size: 1.6rem; line-height: 1; }
+.rival-card { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px dashed var(--border-strong); border-radius: 12px; background: var(--input); }
+.rival-sprites { display: flex; gap: 4px; flex-wrap: wrap; max-width: 150px; }
+.rival-sprites span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--border); font-weight: 800; color: var(--muted); }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+.scene-card { position: relative; height: 84px; border-radius: 12px; border: 2px solid var(--border); background-size: cover; background-position: center; background-color: var(--panel-2); color: #fff; font: inherit; cursor: pointer; display: flex; align-items: flex-end; padding: 8px 10px; text-align: left; text-shadow: 0 1px 3px #000; transition: transform .15s, border-color .15s; }
+.scene-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.scene-card.on { border-color: var(--red-1); box-shadow: 0 0 0 2px var(--red-1); }
+.scene-rand { position: absolute; top: 8px; right: 10px; font-size: 1.3rem; }
+.setup-go { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.btn-big { padding: 14px 34px; font-size: 1.05rem; }
+.pill.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.pick-bad { opacity: .65; cursor: not-allowed; }
+.pick .pill, .team-card .pill { align-self: flex-start; }
+.team-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.zone-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.import-box { display: grid; gap: 8px; margin-top: 12px; }
+@media (max-width: 760px) { .opt-grid.opt-3 { grid-template-columns: minmax(0, 1fr); } .rival-card { flex-direction: column; align-items: flex-start; } }

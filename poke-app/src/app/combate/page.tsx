@@ -11,7 +11,7 @@ export default async function BattlePage({ searchParams }: { searchParams: Promi
   return (
     <main className="container">
       <PageHeader group="Jugar" title="Combates">Combates individuales con las reglas reales de Showdown, contra la IA o contra otros miembros del grupo.</PageHeader>
-      <CombatHub playerName={me?.display_name || "Entrenador"} initialTeam={team ?? ""} initialTab={modo === "miembros" ? "pvp" : "ai"} />
+      <CombatHub playerName={me?.display_name || "Entrenador"} initialTeam={team ?? ""} initialTab={modo === "miembros" ? "pvp" : modo === "equipos" ? "teams" : "ai"} />
     </main>
   );
 }
