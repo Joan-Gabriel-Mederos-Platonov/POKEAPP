@@ -12,9 +12,11 @@ import { EFFICACY, TYPES, type TypeId } from "@/lib/pokemon";
 import { tierList } from "@/lib/competitive-server";
 import { weekId } from "@/lib/trivia";
 import { importTeam } from "@/lib/teams";
+import abilitiesData from "@/data/abilities.json";
 import itemsData from "@/data/items.json";
 import type { Item } from "@/lib/moves";
 
+const ABILITIES = (abilitiesData as { name: string; text: string; normal: number[] }[]).filter((a) => a.text);
 const ITEMS = itemsData as Item[];
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
 
@@ -47,6 +49,7 @@ export function dailyPicks() {
   const weak = TYPES.filter((t) => EFFICACY[t.id][type] === 2).map((t) => t.id);
   const goodItems = ITEMS.filter((i) => ["Objetos equipables", "Bayas", "Poké Balls", "Megapiedras", "Objetos de combate"].includes(i.cat) || i.cost > 0);
   return {
+    ability: pick(ABILITIES, r),
     pokemon: pick(species, r),
     strip: pickN(species, 6, r),
     region: pick(REGIONS, r),
@@ -68,7 +71,7 @@ export function communityPreviews() {
 
 async function loadCommunityPreviews() {
   const nowIso = new Date().toISOString();
-  const [results, tours, shares, shareCount, next, upcoming, triviaTop] = await Promise.all([
+  const [results, tours, shares, shareCount, next, upcoming, triviaTop, tradeRows, tradeCount] = await Promise.all([
     safe(() => db().from("battle_results").select("p1_id, p2_id, winner_id").order("finished_at", { ascending: false }).limit(3000)),
     safe(() => db().from("tournaments").select("name, status").in("status", ["open", "active"]).order("created_at", { ascending: false }).limit(20)),
     safe(() => db().from("team_shares").select("name, data, member_id").order("created_at", { ascending: false }).limit(1)),
@@ -76,6 +79,8 @@ async function loadCommunityPreviews() {
     safe(() => db().from("events").select("title, kind, starts_at").gte("starts_at", nowIso).order("starts_at").limit(1)),
     safe(() => db().from("events").select("id", { count: "exact", head: true }).gte("starts_at", nowIso)),
     safe(() => db().from("trivia_answers").select("member_id, score").eq("week", weekId()).order("score", { ascending: false }).limit(1)),
+    safe(() => db().from("trades").select("kind, pokemon").eq("status", "open").order("created_at", { ascending: false }).limit(3)),
+    safe(() => db().from("trades").select("id", { count: "exact", head: true }).eq("status", "open")),
   ]);
   const rows = (results?.data as { p1_id: string; p2_id: string; winner_id: string | null }[] | null) ?? [];
   const wins = new Map<string, { w: number; n: number }>();
@@ -100,6 +105,7 @@ async function loadCommunityPreviews() {
     ranking: results ? { total: rows.length, top: top.map(([id, e]) => ({ name: names.get(id) ?? "—", w: e.w, n: e.n })) } : null,
     torneos: tours ? { open: t.filter((x) => x.status === "open").length, active: t.filter((x) => x.status === "active").length, last: t[0]?.name ?? "" } : null,
     shares: shares ? { count: shareCount?.count ?? 0, name: share?.name ?? "", by: share ? names.get(share.member_id) ?? "" : "", sprites: share ? importTeam(share.data).sets.map((x) => x.species).filter(Boolean).slice(0, 6) : [] } : null,
+    trades: tradeRows ? { count: tradeCount?.count ?? 0, last: (tradeRows.data as { kind: string; pokemon: number }[] | null) ?? [] } : null,
     calendar: next ? { count: upcoming?.count ?? 0, title: ev?.title ?? "", kind: ev?.kind ?? "", at: ev?.starts_at ?? "" } : null,
   };
 }

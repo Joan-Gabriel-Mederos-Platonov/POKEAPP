@@ -56,6 +56,25 @@ export default async function HomePage() {
       body: <div className="pv-map"><RegionMap region={d.region} mini /></div>,
       foot: `Región del día: ${d.region.name}`,
     },
+    habilidades: {
+      body: (
+        <div className="pv-move">
+          <b className="pv-big">{d.ability.name}</b>
+          <span className="small muted">{d.ability.text}</span>
+        </div>
+      ),
+      foot: `Habilidad del día · ${d.ability.normal.length} Pokémon`,
+    },
+    naturalezas: {
+      body: (
+        <div className="pv-types">
+          <div className="pv-row"><span className="muted small">Sube</span><b>+10 % a una estadística</b></div>
+          <div className="pv-row"><span className="muted small">Baja</span><b>−10 % a otra</b></div>
+          <div className="pv-row"><span className="muted small">EVs</span><b className="mono">252 · 510 total</b></div>
+        </div>
+      ),
+      foot: "25 naturalezas y calculadora de estadísticas",
+    },
     tipos: {
       body: (
         <div className="pv-types">
@@ -221,6 +240,12 @@ export default async function HomePage() {
         </div>
       ) : <Empty ids={[6, 94, 248]} text="Aún nadie ha publicado un equipo. Sé el primero." cta="Publicar equipo" />,
       foot: comm.shares ? `${comm.shares.count} ${comm.shares.count === 1 ? "equipo publicado" : "equipos publicados"}` : "Publica, vota y copia equipos",
+    },
+    intercambios: {
+      body: comm.trades?.count ? (
+        <ol className="pv-list">{comm.trades.last.map((t, i) => <li key={i}><span className="pill teal">{t.kind === "busco" ? "Busco" : "Ofrezco"}</span><span>{sprite(t.pokemon, 40, t.pokemon)}</span></li>)}</ol>
+      ) : <Empty ids={[133, 134, 135]} text="Aún no hay anuncios. Publica lo que buscas u ofreces." cta="Publicar anuncio" />,
+      foot: comm.trades ? `${comm.trades.count} ${comm.trades.count === 1 ? "anuncio abierto" : "anuncios abiertos"}` : "Busco / ofrezco entre miembros",
     },
     calendario: {
       body: comm.calendar?.title ? (

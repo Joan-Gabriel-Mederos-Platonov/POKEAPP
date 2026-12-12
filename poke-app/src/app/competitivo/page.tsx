@@ -5,6 +5,7 @@ import { TIERS, STAT_SHORT } from "@/lib/competitive";
 import { NATURES, tierList } from "@/lib/competitive-server";
 import TierBrowser from "./TierBrowser";
 import StatCalculator from "./StatCalculator";
+import NatureTable from "@/components/NatureTable";
 import itemsData from "@/data/items.json";
 import { Comparer, Explorer, Glossary, ItemFinder, NatureFilter, TeamCoverage, Tip, type CompItem } from "./CompTools";
 
@@ -122,20 +123,8 @@ export default function CompetitivePage() {
         <h2 className="block-title">Naturalezas</h2>
         <div className="panel panel-pad">
         <p className="small muted" style={{ marginTop: 0 }}>Cada naturaleza sube una estadística un 10 % y baja otra un 10 %. Las cinco neutras no cambian nada.</p>
-        <div style={{ overflowX: "auto" }}>
-          <table className="nat-table">
-            <thead><tr><th>Naturaleza</th><th>Sube</th><th>Baja</th></tr></thead>
-            <tbody>
-              {[...NATURES].sort((a, b) => Number(!a.up) - Number(!b.up) || a.name.localeCompare(b.name, "es")).map((n) => (
-                <tr key={n.id}>
-                  <td><b>{n.name}</b></td>
-                  <td style={{ color: n.up ? "var(--ok)" : "var(--muted)" }}>{n.up ? `+ ${STAT_SHORT[n.up]}` : "—"}</td>
-                  <td style={{ color: n.down ? "var(--danger)" : "var(--muted)" }}>{n.down ? `− ${STAT_SHORT[n.down]}` : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <NatureTable natures={NATURES} />
+        <p className="small" style={{ margin: "10px 0 0" }}><Link href="/naturalezas" className="move-link">Más sobre naturalezas, EVs e IVs →</Link></p>
         </div>
       </section>
 
