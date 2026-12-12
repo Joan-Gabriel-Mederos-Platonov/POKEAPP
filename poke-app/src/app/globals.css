@@ -375,6 +375,22 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
 .rm-league { fill: var(--yellow); stroke: var(--bg); stroke-width: .4; }
 .rm-label { font-family: var(--font-body); font-size: 2.15px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: color-mix(in srgb, var(--bg) 85%, transparent); stroke-width: .7px; }
 .rm-node:hover .rm-label { fill: var(--yellow); }
+.rmap-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.rmap-tab { font: inherit; font-size: .8rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--input); color: var(--muted); cursor: pointer; }
+.rmap-tab:hover { color: var(--text); }
+.rmap-tab.on { background: var(--grad); color: #fff; border-color: transparent; }
+.rmap-frame { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--input); cursor: zoom-in; }
+.rmap-img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.rmap-zoom { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-weight: 700; opacity: 0; transition: opacity .2s; }
+.rmap-frame:hover .rmap-zoom, .rmap-frame:focus-visible .rmap-zoom { opacity: 1; }
+@media (hover: none) { .rmap-zoom { opacity: 1; } }
+.rmap-lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(5,4,10,.92); display: flex; align-items: center; justify-content: center; }
+.rmap-lb-scroll { max-width: 100vw; max-height: 100vh; overflow: auto; }
+.rmap-lb-img { display: block; width: auto; height: auto; max-width: none; }
+.rmap-close { position: fixed; top: 12px; right: 14px; z-index: 1; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.rmap-card { position: relative; aspect-ratio: 108 / 74; border-bottom: 1px solid var(--border); background: var(--input); overflow: hidden; }
+.rmap-card-img { object-fit: cover; object-position: center 35%; transition: transform .4s; }
+.region-card:hover .rmap-card-img { transform: scale(1.04); }
 .rm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
 .rm-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--text); }
