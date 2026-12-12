@@ -68,10 +68,13 @@ function spriteData(dexId: number, back: boolean): Promise<SpriteData> {
 const $div = (html: string) => $(html);
 const $img = (url: string) => $(`<img src="${url}" alt="" />`);
 const STATUS_TEXT: Record<string, string> = { brn: "Quemado", psn: "Envenenado", tox: "Gravemente envenenado", par: "Paralizado", slp: "Dormido", frz: "Congelado" };
-const activeMon = (state: BState, side: Side) => {
-  const k = state.active[side];
+const activeMon = (state: BState, side: Side, pos = 0) => {
+  const k = state.slots[side][pos];
   return k ? state.mons[side][k] : null;
 };
+/** Dónde se coloca cada Pokémon en el campo: solo en dobles se separan a izquierda y derecha. */
+const slotX = (side: Side, pos: number, doubles: boolean) => (!doubles ? 0 : (side === "p1" ? [-45, 55] : [65, -45])[pos] ?? 0);
+const keyOf = (side: Side, pos: number) => `${side}${pos}`;
 
 export default function BattleStage({ state, runner, backdrop, busy = false, children }: {
   state: BState; runner?: FxRunner; backdrop: string; busy?: boolean; children?: React.ReactNode;
@@ -81,7 +84,7 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
   const [scale, setScale] = useState(1);
   const sd = useRef<SdModule | null>(null);
   const scene = useRef<BattleScene | null>(null);
-  const sprites = useRef<Record<Side, { key: string; sprite: PokemonSprite } | null>>({ p1: null, p2: null });
+  const sprites = useRef<Record<string, { key: string; sprite: PokemonSprite } | null>>({});
   const missed = useRef<Record<Side, PokemonSprite> | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -115,45 +118,47 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
       alive = false;
       scene.current?.destroy();
       scene.current = null;
-      sprites.current = { p1: null, p2: null };
+      sprites.current = {};
     };
   }, []);
 
   useEffect(() => { scene.current?.setBackdrop(`/fx/${backdrop}`); }, [backdrop, ready]);
 
   // Crear el sprite de un lado (sin colocarlo aún)
-  const makeSprite = async (side: Side, st: BState) => {
+  const makeSprite = async (side: Side, pos: number, st: BState) => {
     const mod = sd.current, sc = scene.current;
-    const m = activeMon(st, side);
+    const m = activeMon(st, side, pos);
+    const sk = keyOf(side, pos);
     if (!mod || !sc || !m || m.fainted) return null;
     const key = `${m.key}:${m.dexId}`;
-    const cur = sprites.current[side];
+    const cur = sprites.current[sk];
     if (cur?.key === key) return cur;
     const data = await spriteData(m.dexId || 0, side === "p1");
     if (scene.current !== sc) return null;
-    const again = sprites.current[side];
+    const again = sprites.current[sk];
     if (again?.key === key) return again;
     again?.sprite.destroy();
-    const sprite = new mod.PokemonSprite(data, { x: 0, y: 0, z: side === "p1" ? 0 : 200, opacity: 0 }, sc, side === "p2");
+    const sprite = new mod.PokemonSprite(data, { x: slotX(side, pos, st.doubles), y: 0, z: side === "p1" ? 0 : 200, opacity: 0 }, sc, side === "p2");
     sc.$sprites[side === "p1" ? 0 : 1].append(sprite.$el);
     const rec = { key, sprite };
-    sprites.current[side] = rec;
+    sprites.current[sk] = rec;
     return rec;
   };
 
   // Mantener los sprites al día cuando el estado cambia sin animación (al recargar, pestaña oculta…)
   useEffect(() => {
     if (!ready || busy) return;
-    for (const side of ["p1", "p2"] as Side[]) {
-      const m = activeMon(state, side);
-      const cur = sprites.current[side];
+    for (const side of ["p1", "p2"] as Side[]) for (let pos = 0; pos < state.slots[side].length; pos++) {
+      const m = activeMon(state, side, pos);
+      const sk = keyOf(side, pos);
+      const cur = sprites.current[sk];
       if (!m || m.fainted) {
         // El que se ha debilitado ya se quitó con su animación; si no, se quita aquí
-        if (cur && (!m || cur.key.startsWith(`${m.key}:`)) && !cur.sprite.$el.is(":animated")) { cur.sprite.destroy(); sprites.current[side] = null; }
+        if (cur && (!m || cur.key.startsWith(`${m.key}:`)) && !cur.sprite.$el.is(":animated")) { cur.sprite.destroy(); sprites.current[sk] = null; }
         continue;
       }
       if (cur?.key === `${m.key}:${m.dexId}`) continue;
-      makeSprite(side, state).then((rec) => { if (rec && !rec.sprite.$el.is(":animated") && rec.sprite.$el.css("display") === "none") rec.sprite.place(); });
+      makeSprite(side, pos, state).then((rec) => { if (rec && !rec.sprite.$el.is(":animated") && rec.sprite.$el.css("display") === "none") rec.sprite.place(); });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, ready, busy]);
@@ -190,8 +195,8 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
   // Estado alterado: el Pokémon se ve teñido (quemado, envenenado…)
   useEffect(() => {
     if (!ready) return;
-    for (const side of ["p1", "p2"] as Side[]) {
-      const m = activeMon(state, side), rec = sprites.current[side];
+    for (const side of ["p1", "p2"] as Side[]) for (let pos = 0; pos < state.slots[side].length; pos++) {
+      const m = activeMon(state, side, pos), rec = sprites.current[keyOf(side, pos)];
       if (rec) rec.sprite.$el.css("filter", m?.status ? STATUS_TINT[m.status] ?? "" : "");
     }
   }, [state, ready, busy]);
@@ -202,22 +207,23 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
     runner.current = (fx: Fx, st: BState) => {
       const mod = sd.current, sc = scene.current;
       if (!mod || !sc) return;
-      const spr = (side: Side) => sprites.current[side]?.sprite ?? null;
-      const target = (side: Side) => spr(side) ?? missed.current![side];
+      const spr = (side: Side, pos: number) => sprites.current[keyOf(side, pos)]?.sprite ?? null;
+      const target = (side: Side, pos: number) => spr(side, pos) ?? missed.current![side];
       switch (fx.kind) {
         case "switch": {
           return (async () => {
-            const old = sprites.current[fx.side];
-            const m = activeMon(st, fx.side);
+            const sk = keyOf(fx.side, fx.pos);
+            const old = sprites.current[sk];
+            const m = activeMon(st, fx.side, fx.pos);
             if (old && m && old.key === `${m.key}:${m.dexId}`) return; // ya está
             if (old) {
               sc.startAnimations();
               old.sprite.animUnsummon();
               await sc.finishAnimations();
               old.sprite.destroy();
-              if (sprites.current[fx.side] === old) sprites.current[fx.side] = null;
+              if (sprites.current[sk] === old) sprites.current[sk] = null;
             }
-            const rec = await makeSprite(fx.side, st);
+            const rec = await makeSprite(fx.side, fx.pos, st);
             if (!rec || scene.current !== sc) return;
             sc.startAnimations();
             rec.sprite.animSummon();
@@ -225,24 +231,24 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
           })();
         }
         case "move": {
-          const attacker = spr(fx.from);
+          const attacker = spr(fx.from, fx.fromPos);
           if (!attacker) return;
-          const defender = fx.miss ? missed.current![fx.to] : target(fx.to);
+          const defender = fx.miss ? missed.current![fx.to] : target(fx.to, fx.toPos);
           sc.startAnimations();
           const anim = mod.moves[fx.move] ?? mod.moves.tackle;
           try { anim.anim(sc, [attacker, defender]); } catch (e) { console.error(e); }
           return sc.finishAnimations();
         }
         case "prepare": {
-          const attacker = spr(fx.from);
+          const attacker = spr(fx.from, fx.fromPos);
           const prep = mod.moves[fx.move]?.prepareAnim;
           if (!attacker || !prep) return;
           sc.startAnimations();
-          try { prep(sc, [attacker, target(fx.to)]); } catch (e) { console.error(e); }
+          try { prep(sc, [attacker, target(fx.to, fx.toPos)]); } catch (e) { console.error(e); }
           return sc.finishAnimations();
         }
         case "hit": case "heal": {
-          const s = spr(fx.side);
+          const s = spr(fx.side, fx.pos);
           if (!s) return;
           sc.startAnimations();
           const e = fx.effect;
@@ -252,7 +258,7 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
               else if (e === "psn" || e === "tox") mod.BattleStatusAnims.psn.anim(sc, [s]);
               else if (e === "curse" || e === "baddreams") mod.BattleStatusAnims.cursed.anim(sc, [s]);
               else if (e === "confusion") mod.BattleStatusAnims.confusedselfhit.anim(sc, [s]);
-              else if (e === "leechseed" && fx.from && spr(fx.from)) mod.BattleOtherAnims.leech.anim(sc, [spr(fx.from)!, s]);
+              else if (e === "leechseed" && fx.from && spr(fx.from, fx.fromPos ?? 0)) mod.BattleOtherAnims.leech.anim(sc, [spr(fx.from, fx.fromPos ?? 0)!, s]);
               else if (e === "bind" || e === "wrap") mod.BattleOtherAnims.bound.anim(sc, [s]);
             } else mod.BattleOtherAnims.heal.anim(sc, [s]);
           } catch (err) { console.error(err); }
@@ -260,16 +266,17 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
           return sc.finishAnimations();
         }
         case "faint": {
-          const rec = sprites.current[fx.side];
+          const sk = keyOf(fx.side, fx.pos);
+          const rec = sprites.current[sk];
           if (!rec) return;
           sc.startAnimations();
           rec.sprite.animFaint();
           return sc.finishAnimations().then(() => {
-            if (sprites.current[fx.side] === rec) { rec.sprite.destroy(); sprites.current[fx.side] = null; }
+            if (sprites.current[sk] === rec) { rec.sprite.destroy(); sprites.current[sk] = null; }
           });
         }
         case "status": {
-          const s = spr(fx.side);
+          const s = spr(fx.side, fx.pos);
           if (!s) return;
           sc.startAnimations();
           const a = { brn: "brn", psn: "psn", tox: "psn", par: "par", frz: "frz" }[fx.status];
@@ -278,7 +285,7 @@ export default function BattleStage({ state, runner, backdrop, busy = false, chi
           return sc.finishAnimations();
         }
         case "cant": {
-          const s = spr(fx.side);
+          const s = spr(fx.side, fx.pos);
           if (!s) return;
           const a = fx.reason === "recharge" ? mod.BattleOtherAnims.selfstatus : mod.BattleStatusAnims[fx.reason];
           if (!a) return;

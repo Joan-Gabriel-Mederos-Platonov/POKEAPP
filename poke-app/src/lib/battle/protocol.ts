@@ -7,7 +7,9 @@ export type Side = "p1" | "p2";
 export type BMon = { key: string; name: string; species: string; dexId: number; level: number; hp: number; maxhp: number; status: string; fainted: boolean; tera: string; boosts: Record<string, number>; shiny: boolean };
 export type LogLine = { text: string; kind?: "turn" | "good" | "bad" | "info" };
 export type BState = {
-  active: Record<Side, string | null>;
+  /** Pokémon en el campo de cada bando, por posición (a, b…). En individuales solo hay una. */
+  slots: Record<Side, (string | null)[]>;
+  doubles: boolean;
   mons: Record<Side, Record<string, BMon>>;
   names: Record<Side, string>;
   teamSize: Record<Side, number>;
@@ -24,7 +26,7 @@ export type BState = {
 export type Request = any;
 
 export const initialState = (): BState => ({
-  active: { p1: null, p2: null }, mons: { p1: {}, p2: {} }, names: { p1: "", p2: "" }, teamSize: { p1: 6, p2: 6 },
+  slots: { p1: [null], p2: [null] }, doubles: false, mons: { p1: {}, p2: {} }, names: { p1: "", p2: "" }, teamSize: { p1: 6, p2: 6 },
   turn: 0, weather: "", hazards: { p1: [], p2: [] }, log: [], winner: null, request: null, error: "", preview: [],
 });
 
@@ -39,10 +41,14 @@ const WEATHER: Record<string, [string, string]> = {
 };
 const HAZARD: Record<string, string> = { stealthrock: "Trampa Rocas", spikes: "Púas", toxicspikes: "Púas Tóxicas", stickyweb: "Red Viscosa", reflect: "Reflejo", lightscreen: "Pantalla de Luz", auroraveil: "Velo Aurora", tailwind: "Viento Afín" };
 
-function parseIdent(id: string): { side: Side; name: string } {
-  const m = /^(p[12])[a-z]?: ?(.*)$/.exec(id.trim());
-  return { side: (m?.[1] ?? "p1") as Side, name: m?.[2] ?? id };
+function parseIdent(id: string): { side: Side; name: string; pos: number } {
+  const m = /^(p[12])([a-z])?: ?(.*)$/.exec(id.trim());
+  return { side: (m?.[1] ?? "p1") as Side, name: m?.[3] ?? id, pos: m?.[2] ? m[2].charCodeAt(0) - 97 : 0 };
 }
+/** Posición (0 = a, 1 = b…) de un identificador como "p1b: Pikachu". */
+export const posOf = (id: string) => parseIdent(id).pos;
+/** Pokémon que hay ahora en el campo de un bando (puede incluir debilitados que aún no se han sustituido). */
+export const activeMons = (st: BState, side: Side): (BMon | null)[] => st.slots[side].map((k) => (k ? st.mons[side][k] ?? null : null));
 function parseCondition(c: string) {
   const [hpPart, status = ""] = c.trim().split(" ");
   if (hpPart === "0" || status === "fnt") return { hp: 0, maxhp: 100, status: "", fainted: true };
@@ -61,7 +67,7 @@ function fromText(s?: string) {
 }
 
 export function reduce(state: BState, chunk: string): BState {
-  const s: BState = { ...state, mons: { p1: { ...state.mons.p1 }, p2: { ...state.mons.p2 } }, log: [...state.log], active: { ...state.active }, hazards: { p1: [...state.hazards.p1], p2: [...state.hazards.p2] } };
+  const s: BState = { ...state, mons: { p1: { ...state.mons.p1 }, p2: { ...state.mons.p2 } }, log: [...state.log], slots: { p1: [...state.slots.p1], p2: [...state.slots.p2] }, hazards: { p1: [...state.hazards.p1], p2: [...state.hazards.p2] } };
   const add = (text: string, kind?: LogLine["kind"]) => s.log.push({ text, kind });
   const who = (ident: string) => {
     const { side, name } = parseIdent(ident);
@@ -93,18 +99,25 @@ export function reduce(state: BState, chunk: string): BState {
       case "player": if (a === "p1" || a === "p2") s.names[a] = b; break;
       case "poke": if (a === "p2") s.preview = [...s.preview, b.split(", ")[0]]; break;
       case "teampreview": add("Vista previa de los equipos: elige quién sale primero.", "info"); break;
+      case "gametype": s.doubles = a === "doubles"; if (s.doubles) s.slots = { p1: [null, null], p2: [null, null] }; break;
+      case "swap": {
+        const { side, pos } = parseIdent(a); const to = Number(b);
+        if (Number.isInteger(to) && to !== pos && to >= 0 && to < s.slots[side].length) { const sl = s.slots[side]; [sl[pos], sl[to]] = [sl[to], sl[pos]]; add("¡Dos Pokémon han intercambiado sus posiciones!"); }
+        break;
+      }
       case "teamsize": if (a === "p1" || a === "p2") s.teamSize[a] = Number(b) || 6; break;
       case "turn": s.turn = Number(a); add(`Turno ${a}`, "turn"); break;
       case "switch": case "drag": case "replace": {
-        const { side, name } = parseIdent(a);
+        const { side, name, pos } = parseIdent(a);
         const [species, ...det] = b.split(", ");
         const level = Number(det.find((d) => /^L\d+$/.test(d))?.slice(1) ?? 100);
         const cond = parseCondition(c);
         const prev = s.mons[side][name];
         s.mons[side][name] = { key: name, name, species, dexId: dexIdFromSd(species), level, hp: cond.hp, maxhp: cond.maxhp, status: cond.status, fainted: cond.fainted, tera: prev?.tera ?? "", boosts: {}, shiny: det.includes("shiny") };
-        const old = s.active[side];
+        const old = s.slots[side][pos];
         if (old && old !== name && s.mons[side][old]) s.mons[side][old] = { ...s.mons[side][old], boosts: {} };
-        s.active[side] = name;
+        while (s.slots[side].length <= pos) s.slots[side].push(null);
+        s.slots[side][pos] = name;
         if (cmd === "drag") add(`¡${Who(a)} ha sido arrastrado al combate!`);
         else if (cmd === "switch") add(side === "p1" ? `¡Adelante, ${name}!` : `${s.names.p2 || "El rival"} saca a ${name}.`);
         break;
