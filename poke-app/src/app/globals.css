@@ -1583,3 +1583,11 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .dmg-mini { margin-top: 8px; padding: 4px 10px; font-size: .78rem; }
 @media (max-width: 900px) { .dmg-sides { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .dmg-moves { grid-template-columns: 1fr; } .dmg-stats { grid-template-columns: repeat(2, 1fr); } .dmg-boosts { grid-template-columns: repeat(3, 1fr); } }
+
+/* Portada: estados vacíos con sprites y vistas de Shiny / Adivina */
+.pv-empty-sprites { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pv-three { grid-template-columns: repeat(3, 64px); justify-content: center; }
+.pv-cta { font-weight: 700; font-size: .85rem; color: var(--red-1); }
+.pv-shiny { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pv-hunt { display: flex; flex-direction: column; align-items: center; gap: 2px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--yellow) 55%, transparent)); }
+.pixelated-blur { image-rendering: pixelated; filter: blur(1.5px) saturate(1.2); }
