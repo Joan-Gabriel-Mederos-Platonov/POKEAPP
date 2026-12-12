@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { spriteUrl } from "@/lib/pokemon";
 
-const W = 360, H = 480, GROUND = 400, SIZE = 72;
 const BEST_KEY = "poke-dino-best";
 
 type Obs = { x: number; w: number; h: number };
@@ -22,8 +21,17 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr; canvas.height = H * dpr;
-    ctx.scale(dpr, dpr);
+    // Lienzo ancho: ocupa todo el ancho del contenedor; se recalcula al cambiar el tamaño de la ventana.
+    let W = 960, H = 280, GROUND = 220, SIZE = 64, sf = 1;
+    const fit = () => {
+      W = Math.max(280, canvas.clientWidth); H = Math.max(200, canvas.clientHeight);
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      GROUND = H - 56; SIZE = H < 250 ? 56 : 64; sf = Math.min(Math.max(W / 700, 0.85), 1.7);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(canvas);
     try { bestRef.current = Number(localStorage.getItem(BEST_KEY)) || 0; setBest(bestRef.current); } catch { /* sin almacenamiento */ }
 
     const img = new Image();
@@ -39,7 +47,7 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
     let y = 0, vy = 0, speed = 230, dist = 0, nextObs = 0, last = 0, raf = 0, shown = 0;
     let obs: Obs[] = [];
 
-    const reset = () => { y = 0; vy = 0; speed = 230; dist = 0; obs = []; nextObs = 380; shown = 0; };
+    const reset = () => { y = 0; vy = 0; speed = 230; dist = 0; obs = []; nextObs = W * 0.7; shown = 0; };
     const jump = () => {
       if (state === "idle" || state === "over") { reset(); state = "run"; last = performance.now(); vy = 0; return; }
       if (y === 0) vy = 620;
@@ -47,8 +55,8 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
     jumpRef.current = jump;
 
     const step = (dt: number) => {
-      speed = Math.min(230 + dist / 14, 520);
-      dist += speed * dt;
+      speed = Math.min(230 + dist / 14, 520) * sf;
+      dist += (speed / sf) * dt;
       vy -= 1700 * dt; y = Math.max(0, y + vy * dt);
       if (y === 0) vy = 0;
       for (const o of obs) o.x -= speed * dt;
@@ -58,7 +66,7 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
         const h = 26 + Math.random() * 30, w = 20 + Math.random() * 18;
         obs.push({ x: W + 20, w, h });
         if (Math.random() < 0.25) obs.push({ x: W + 20 + w + 6, w: 20, h: 26 + Math.random() * 20 });
-        nextObs = 260 + Math.random() * 260 + speed * 0.5;
+        nextObs = 240 * sf + Math.random() * 260 * sf + speed * 0.5;
       }
       const px = 70, pw = SIZE * 0.5, ph = SIZE * 0.7, py = GROUND - y - ph - 6;
       for (const o of obs) {
@@ -90,8 +98,8 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
       ctx.fillText(`MÁX ${String(bestRef.current).padStart(5, "0")}`, W - 14, 50);
       if (state !== "run") {
         ctx.fillStyle = text; ctx.textAlign = "center"; ctx.font = "700 22px sans-serif";
-        ctx.fillText(state === "idle" ? "Toca para empezar" : "Fin del juego", W / 2, 200);
-        if (state === "over") { ctx.fillStyle = muted; ctx.font = "15px sans-serif"; ctx.fillText("Toca para reintentar", W / 2, 228); }
+        ctx.fillText(state === "idle" ? "Toca para empezar" : "Fin del juego", W / 2, H / 2 - 20);
+        if (state === "over") { ctx.fillStyle = muted; ctx.font = "15px sans-serif"; ctx.fillText("Toca para reintentar", W / 2, H / 2 + 8); }
       }
     };
 
@@ -110,7 +118,7 @@ export default function DinoGame({ pokemon }: { pokemon: number | null }) {
       else { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
     };
     document.addEventListener("visibilitychange", onVis);
-    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", onVis); };
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", onVis); };
   }, [pokemon]);
 
   return (
