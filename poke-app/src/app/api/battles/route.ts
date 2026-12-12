@@ -11,7 +11,7 @@ import { publicLog } from "@/lib/battle/spectate";
 import { importTeam, teamProblems } from "@/lib/teams";
 import { INDEX } from "@/lib/pokedex-server";
 import { canJoinMatch, linkBattle, matchForCreate, onBattleFinished, unlinkBattle } from "@/lib/tournaments";
-import { chooseSim, forfeitSim, startSim, validateTeam, type SideId, type SimOut } from "@/lib/battle/server-sim";
+import { chooseSim, forfeitSim, replaySim, startSim, validateTeam, type SideId, type SimOut } from "@/lib/battle/server-sim";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -222,6 +222,20 @@ export async function POST(req: Request) {
       const view = viewFor(row, me.id, nameMap);
       if (typeof body.seq === "number" && body.seq === row.seq && !view.canClaim) return ok({ same: true });
       return ok({ battle: view });
+    }
+
+    // Deshacer: quita mi elección pendiente (si el rival aún no ha jugado) para poder elegir otra
+    if (action === "undo") {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const row = await getRow(body.id);
+        if (!row || (row.p1_id !== me.id && row.p2_id !== me.id)) return fail(NOT_FOUND);
+        if (row.status !== "active") return fail("El combate ya ha terminado.");
+        const side: SideId = row.p1_id === me.id ? "p1" : "p2";
+        if (!pendingSides(row.input_log).includes(side)) return fail("No hay ninguna elección tuya que deshacer.");
+        const out = await replaySim(row.input_log.split("\n").filter((l) => !l.startsWith(`#pending ${side} `)).join("\n"));
+        if (await saveIf(row, applySim(row, out))) return ok({ seq: row.seq + 1 });
+      }
+      return fail("El combate está muy ocupado, inténtalo otra vez.");
     }
 
     if (action === "choose" || action === "forfeit" || action === "claim") {

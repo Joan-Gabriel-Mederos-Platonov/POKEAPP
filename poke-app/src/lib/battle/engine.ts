@@ -83,9 +83,37 @@ const SETUP = new Set(["swordsdance", "nastyplot", "dragondance", "calmmind", "b
 const HAZARD = new Set(["stealthrock", "spikes", "toxicspikes", "stickyweb"]);
 const RECOVER = new Set(["recover", "roost", "softboiled", "slackoff", "moonlight", "morningsun", "synthesis", "shoreup", "milkdrink", "strengthsap"]);
 
+const WEATHER_MOVE: Record<string, string> = { sunnyday: "sunnyday", raindance: "raindance", sandstorm: "sandstorm", snowscape: "snowscape", hail: "hail", chillyreception: "snowscape" };
+const BLAST = new Set(["explosion", "selfdestruct", "mistyexplosion", "memento", "finalgambit", "healingwish", "lunardance"]);
+
+/** Jugadas que no tienen sentido ahora mismo (ya hechas, sin efecto…). Devuelve una nota fija o null si no se aplica. */
+function pointless(battle: any, me: any, foe: any, mv: any): number | null {
+  const hp = me.hp / me.maxhp;
+  const id: string = mv.id;
+  if ((id === "fakeout" || id === "firstimpression") && (me.activeTurns ?? 0) > 1) return 0;
+  if (BLAST.has(id)) return hp < 0.3 ? 90 : 0;
+  if (id === "dreameater") return foe?.status === "slp" ? null : 0;
+  if (id === "sleeptalk" || id === "snore") return me.status === "slp" ? 90 : 0;
+  if (id === "rest") return hp < 0.5 && !me.status ? 100 : hp < 0.35 ? 60 : 0;
+  if (WEATHER_MOVE[id]) return battle.field.weather === WEATHER_MOVE[id] ? 0 : 40;
+  if (id === "trickroom") return battle.field.pseudoWeather?.trickroom ? 0 : 30;
+  if (id === "reflect" || id === "lightscreen") return me.side.sideConditions[id] ? 0 : 50;
+  if (id === "auroraveil") return !me.side.sideConditions.auroraveil && ["snowscape", "hail"].includes(battle.field.weather) ? 60 : 0;
+  if (id === "tailwind") return me.side.sideConditions.tailwind ? 0 : 45;
+  if (id === "leechseed") return foe && !foe.volatiles.leechseed && !foe.hasType("Grass") ? 50 : 0;
+  if (id === "substitute") return me.volatiles.substitute || hp < 0.26 ? 0 : 28;
+  if (id === "protect" || id === "detect" || id === "spikyshield" || id === "kingsshield" || id === "banefulbunker") return me.volatiles.stall ? 0 : 15;
+  if (id === "taunt" || id === "encore" || id === "torment") return foe?.volatiles[id] ? 0 : 30;
+  if (id === "yawn") return foe && !foe.status && !foe.volatiles.yawn ? 45 : 0;
+  if (id === "perishsong" || id === "destinybond") return 12;
+  return null;
+}
+
 function moveScore(battle: any, me: any, foe: any, id: string): number {
   const mv = battle.dex.moves.get(id);
   const hp = me.hp / me.maxhp;
+  const fixed = pointless(battle, me, foe, mv);
+  if (fixed !== null) return fixed;
   if (mv.category === "Status") {
     if (RECOVER.has(mv.id)) return hp < 0.45 ? 160 : hp < 0.7 ? 60 : 5;
     if (SETUP.has(mv.id)) return hp > 0.7 && (me.boosts.atk ?? 0) + (me.boosts.spa ?? 0) < 2 ? 75 : 10;
