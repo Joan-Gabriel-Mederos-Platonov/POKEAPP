@@ -167,7 +167,7 @@ export type Sfx = "physical" | "special" | "status" | "hit" | "crit" | "faint" |
 /** Efecto de sonido corto. */
 export function sfx(name: Sfx) {
   if (!ctx || ctx.state !== "running" || !master) return;
-  const t = ctx.currentTime + 0.01, out = master, v = 0.28;
+  const t = ctx.currentTime + 0.01, out = master, v = 0.5;
   switch (name) {
     case "physical": hiss(t, 0.12, v * 0.8, out, "lowpass", 1200); tone("square", 220, t, 0.1, v * 0.4, out, 110); break;
     case "special": tone("pulse", 300, t, 0.35, v * 0.5, out, 1200); hiss(t + 0.1, 0.25, v * 0.3, out, "bandpass", 3000); break;
@@ -181,5 +181,31 @@ export function sfx(name: Sfx) {
     case "down": tone("pulse", 800, t, 0.25, v * 0.35, out, 300); break;
     case "win": [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [79, 0.6], [84, 0.72]].forEach(([n, d]) => tone("pulse", freq(n), t + d, 0.22, v * 0.5, out)); break;
     case "lose": [[67, 0], [63, 0.2], [60, 0.4], [55, 0.6]].forEach(([n, d]) => tone("triangle", freq(n), t + d, 0.3, v * 0.6, out)); break;
+  }
+}
+
+/** Sonido de un movimiento según su tipo (y si es de estado, un "power-up"). */
+export function moveSfx(type: string, cat: string) {
+  if (!ctx || ctx.state !== "running" || !master) return;
+  const t = ctx.currentTime + 0.01, out = master, v = 0.5;
+  if (cat === "estado") { sfx("status"); return; }
+  switch (type) {
+    case "fire": hiss(t, 0.5, v * 0.9, out, "bandpass", 1800); tone("sawtooth", 160, t, 0.4, v * 0.3, out, 500); break;
+    case "water": for (let i = 0; i < 4; i++) tone("sine", 500 + i * 160, t + i * 0.07, 0.12, v * 0.5, out, 900 + i * 200); hiss(t, 0.35, v * 0.4, out, "highpass", 2500); break;
+    case "electric": for (let i = 0; i < 6; i++) tone("square", 900 + (i % 2) * 700, t + i * 0.04, 0.05, v * 0.4, out); hiss(t, 0.3, v * 0.5, out, "highpass", 4000); break;
+    case "grass": hiss(t, 0.3, v * 0.7, out, "bandpass", 3500); tone("triangle", 300, t, 0.25, v * 0.4, out, 700); break;
+    case "ice": [84, 88, 91, 96].forEach((n, i) => tone("sine", freq(n), t + i * 0.05, 0.25, v * 0.5, out)); break;
+    case "fighting": hiss(t, 0.1, v * 1.1, out, "lowpass", 700); tone("square", 110, t, 0.15, v * 0.6, out, 50); hiss(t + 0.15, 0.1, v * 1.1, out, "lowpass", 700); break;
+    case "poison": tone("sawtooth", 200, t, 0.4, v * 0.35, out, 120); hiss(t, 0.35, v * 0.4, out, "bandpass", 900); break;
+    case "ground": case "rock": hiss(t, 0.45, v * 1.1, out, "lowpass", 500); tone("square", 70, t, 0.4, v * 0.6, out, 35); break;
+    case "flying": hiss(t, 0.35, v * 0.8, out, "bandpass", 2200); tone("triangle", 500, t, 0.3, v * 0.3, out, 900); break;
+    case "psychic": tone("sine", 300, t, 0.5, v * 0.5, out, 1100); tone("sine", 450, t + 0.05, 0.5, v * 0.4, out, 1500); break;
+    case "bug": for (let i = 0; i < 5; i++) tone("sawtooth", 700 + (i % 2) * 120, t + i * 0.05, 0.06, v * 0.3, out); break;
+    case "ghost": tone("triangle", 200, t, 0.6, v * 0.5, out, 90); hiss(t, 0.5, v * 0.3, out, "bandpass", 600); break;
+    case "dragon": tone("sawtooth", 120, t, 0.6, v * 0.5, out, 260); hiss(t, 0.5, v * 0.7, out, "lowpass", 1500); break;
+    case "dark": tone("square", 180, t, 0.35, v * 0.5, out, 60); hiss(t, 0.3, v * 0.6, out, "lowpass", 800); break;
+    case "steel": tone("square", 1200, t, 0.05, v * 0.5, out); tone("square", 1800, t + 0.04, 0.2, v * 0.4, out, 1500); hiss(t, 0.15, v * 0.6, out, "highpass", 3000); break;
+    case "fairy": [88, 91, 95, 100].forEach((n, i) => tone("pulse", freq(n), t + i * 0.06, 0.2, v * 0.4, out)); break;
+    default: sfx(cat === "especial" ? "special" : "physical");
   }
 }
