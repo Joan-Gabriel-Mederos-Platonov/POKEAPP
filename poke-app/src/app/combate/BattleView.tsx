@@ -241,7 +241,7 @@ export default function BattleView({ setup, playerName, difficulty, sceneId, onF
       notice={loading ? <p className="muted small b-chip" style={{ textAlign: "center", position: "relative" }}>Cargando el motor de combate…</p> : null}
       finished={done ? (
         <div style={{ textAlign: "center" }}>
-          <h2 style={{ margin: "4px 0 6px" }}>{state.winner === playerName ? "¡Has ganado! 🎉" : state.winner === "" ? "Empate" : "Ha ganado la IA"}</h2>
+          <h2 style={{ margin: "4px 0 6px" }}>{state.winner === playerName ? "¡Has ganado!" : state.winner === "" ? "Empate" : "Ha ganado la IA"}</h2>
           <p className="small muted">Combate terminado en {state.turn} turnos.</p>
           <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
             <button type="button" className="btn btn-gold" onClick={onRematch}>Revancha</button>

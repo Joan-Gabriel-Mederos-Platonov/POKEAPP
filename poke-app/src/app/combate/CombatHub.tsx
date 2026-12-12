@@ -11,9 +11,9 @@ export default function CombatHub({ playerName, initialTeam, initialTab }: { pla
   return (
     <>
       <div className="tabbar">
-        <button type="button" className={tab === "ai" ? "active" : ""} onClick={() => setTab("ai")}>🤖 Contra la IA</button>
-        <button type="button" className={tab === "pvp" ? "active" : ""} onClick={() => setTab("pvp")}>⚔️ Contra miembros</button>
-        <button type="button" className={tab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>🛡️ Mis equipos</button>
+        <button type="button" className={tab === "ai" ? "active" : ""} onClick={() => setTab("ai")}>Contra la IA</button>
+        <button type="button" className={tab === "pvp" ? "active" : ""} onClick={() => setTab("pvp")}>Contra miembros</button>
+        <button type="button" className={tab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>Mis equipos</button>
       </div>
       {tab === "ai" && <BattleSetup key={team} playerName={playerName} initialTeam={team} />}
       {tab === "pvp" && <PvpLobby />}

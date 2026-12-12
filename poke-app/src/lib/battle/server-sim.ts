@@ -2,7 +2,9 @@
 // Combates entre miembros: el servidor guarda la lista de jugadas y vuelve a simular el combate entero
 // con el motor de Showdown cada vez que alguien juega (así no hace falta un servidor encendido todo el rato).
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BattleStreams, Teams, TeamValidator } from "@pkmn/sim";
+import { BattleStreams, Dex, Teams, TeamValidator } from "@pkmn/sim";
+import { splitFormat } from "@/lib/gens";
+import { genRandomTeam } from "./genteam";
 import { TeamGenerators } from "@pkmn/randoms";
 
 Teams.setGeneratorFactory(TeamGenerators);
@@ -66,10 +68,19 @@ async function run(log: string, action?: { side: SideId; choice: string } | { fo
 export function startSim(format: string, p1: { name: string; team: string }, p2: { name: string; team: string }) {
   const seed = Array.from({ length: 4 }, () => Math.floor(Math.random() * 0x10000));
   const pack = (t: string) => (t ? Teams.pack(Teams.import(t)) : undefined);
+  const { base, gen } = splitFormat(format);
+  let formatid = base;
+  let t1 = pack(p1.team), t2 = pack(p2.team);
+  if (gen && base === "gen9randombattle") {
+    // Random Battle limitado a una generación: equipos al azar solo con esos Pokémon
+    formatid = "gen9customgame";
+    t1 = Teams.pack(genRandomTeam(Teams, Dex, gen, 6));
+    t2 = Teams.pack(genRandomTeam(Teams, Dex, gen, 6));
+  }
   const log = [
-    `>start ${JSON.stringify({ formatid: format, seed })}`,
-    `>player p1 ${JSON.stringify({ name: p1.name, team: pack(p1.team) })}`,
-    `>player p2 ${JSON.stringify({ name: p2.name, team: pack(p2.team) })}`,
+    `>start ${JSON.stringify({ formatid, seed })}`,
+    `>player p1 ${JSON.stringify({ name: p1.name, team: t1 })}`,
+    `>player p2 ${JSON.stringify({ name: p2.name, team: t2 })}`,
   ].join("\n");
   return run(log);
 }
@@ -81,6 +92,7 @@ export const forfeitSim = (log: string, loser: SideId) => run(log, { forcewin: l
 export function validateTeam(format: string, text: string): string[] {
   const team = Teams.import(text);
   if (!team?.length) return ["El equipo está vacío."];
-  if (format === "gen9customgame") return [];
-  return TeamValidator.get(format).validateTeam(team) ?? [];
+  const { base } = splitFormat(format);
+  if (base === "gen9customgame") return [];
+  return TeamValidator.get(base).validateTeam(team) ?? [];
 }

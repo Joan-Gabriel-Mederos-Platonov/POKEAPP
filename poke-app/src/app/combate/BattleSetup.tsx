@@ -6,13 +6,15 @@ import { importTeam, type SavedTeam } from "@/lib/teams";
 import { SCENES } from "@/lib/battle/fx";
 import { addHistory, clearHistory, readHistory, type AiRecord } from "@/lib/ai-history";
 import type { BattleSetup as Setup, Difficulty } from "@/lib/battle/engine";
+import GenPicker from "@/components/GenPicker";
+import { genLabel } from "@/lib/gens";
 import TeamCards, { problemsOf } from "@/components/TeamCards";
 import BattleView from "./BattleView";
 
-const DIFFS: { id: Difficulty; icon: string; name: string; text: string }[] = [
-  { id: "easy", icon: "🌱", name: "Fácil", text: "Elige sus movimientos al azar. Ideal para probar un equipo." },
-  { id: "normal", icon: "⚔️", name: "Normal", text: "Calcula tipos, ventajas y cambia de Pokémon cuando le conviene." },
-  { id: "hard", icon: "🔥", name: "Difícil", text: "Estima el daño, remata cuando puede y huye de los golpes fuertes." },
+const DIFFS: { id: Difficulty; name: string; text: string }[] = [
+  { id: "easy", name: "Fácil", text: "Elige sus movimientos al azar. Ideal para probar un equipo." },
+  { id: "normal", name: "Normal", text: "Calcula tipos, ventajas y cambia de Pokémon cuando le conviene." },
+  { id: "hard", name: "Difícil", text: "Estima el daño, remata cuando puede y huye de los golpes fuertes." },
 ];
 const SIZES = [0, 1, 3, 6];
 const LEVELS = [0, 50, 100];
@@ -29,6 +31,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [size, setSize] = useState(0);
   const [level, setLevel] = useState(0);
+  const [gen, setGen] = useState(0);
   const [scene, setScene] = useState("");
   const [battle, setBattle] = useState<{ setup: Setup; key: number; team: string } | null>(null);
   const [history, setHistory] = useState<AiRecord[]>([]);
@@ -41,13 +44,13 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
     });
   }, []);
 
-  const chosen = teams?.find((x) => x.id === pick && !problemsOf(x).length);
+  const chosen = teams?.find((x) => x.id === pick && !problemsOf(x, gen).length);
   const ready = mode === "random" || !!chosen;
   const mineCount = chosen ? importTeam(chosen.data).sets.length : 6;
   const rivalCount = size || (mode === "team" ? mineCount : 6);
 
   const start = () => {
-    const opts = { size: size || undefined, level: level || undefined };
+    const opts = { size: size || undefined, level: level || undefined, gen: gen || undefined };
     if (mode === "random") return setBattle({ setup: { mode: "random", ...opts }, key: Date.now(), team: "Equipo aleatorio" });
     if (chosen) setBattle({ setup: { mode: "team", team: chosen.data, ...opts }, key: Date.now(), team: chosen.name });
   };
@@ -68,16 +71,14 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <section className="panel panel-pad">
           <h2 className="section-title">1 · Formato</h2>
           <div className="opt-grid">
-            <button type="button" className={`card opt ${mode === "random" ? "on" : ""}`} onClick={() => setMode("random")}>
-              <span className="opt-icon">🎲</span><b>Random Battle</b>
+            <button type="button" className={`card opt ${mode === "random" ? "on" : ""}`} onClick={() => setMode("random")}><b>Random Battle</b>
               <span className="small muted">Tú y la IA recibís un equipo al azar con sets ya preparados. Sin preparación.</span>
             </button>
-            <button type="button" className={`card opt ${mode === "team" ? "on" : ""}`} onClick={() => setMode("team")}>
-              <span className="opt-icon">🛡️</span><b>Con mi equipo</b>
+            <button type="button" className={`card opt ${mode === "team" ? "on" : ""}`} onClick={() => setMode("team")}><b>Con mi equipo</b>
               <span className="small muted">Usas uno de tus equipos del teambuilder contra un rival al azar.</span>
             </button>
           </div>
-          <p className="small muted" style={{ margin: "10px 0 0" }}>Combate individual (1 contra 1) con las reglas reales de Showdown, con Teracristalización.</p>
+          <p className="small muted" style={{ margin: "10px 0 0" }}>{gen ? `Solo Pokémon de la ${genLabel(gen)}, también en el equipo rival. ` : ""}Combate individual (1 contra 1) con las reglas reales de Showdown, con Teracristalización.</p>
         </section>
 
         <section className="panel panel-pad">
@@ -90,6 +91,8 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
           <div className="chips">
             {SIZES.map((n) => <button key={n} type="button" className={`chip ${size === n ? "active" : ""}`} onClick={() => setSize(n)}>{n === 0 ? (mode === "team" ? "Como el mío" : "6") : n === 1 ? "1 (duelo)" : n}</button>)}
           </div>
+          <div className="label" style={{ margin: "12px 0 6px" }}>Generación de los Pokémon</div>
+          <GenPicker value={gen} onChange={setGen} />
           <div className="label" style={{ margin: "12px 0 6px" }}>Nivel</div>
           <div className="chips">
             {LEVELS.map((n) => <button key={n} type="button" className={`chip ${level === n ? "active" : ""}`} onClick={() => setLevel(n)}>{n === 0 ? "Automático" : `Nv. ${n}`}</button>)}
@@ -100,7 +103,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
       {mode === "team" && (
         <section className="panel panel-pad" style={{ marginTop: 14 }}>
           <h2 className="section-title">Tu equipo</h2>
-          <TeamCards teams={teams} value={pick} onChange={setPick} />
+          <TeamCards teams={teams} value={pick} onChange={setPick} gen={gen} />
           {error && <p className="small" style={{ color: "var(--danger)" }}>{error}</p>}
           <p className="small muted" style={{ marginBottom: 0 }}>¿Quieres cambiar algo? Ve a la pestaña «Mis equipos» o al <Link href="/equipos" className="move-link">teambuilder</Link>.</p>
         </section>
@@ -110,8 +113,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <h2 className="section-title">3 · Dificultad de la IA</h2>
         <div className="opt-grid opt-3">
           {DIFFS.map((d) => (
-            <button key={d.id} type="button" className={`card opt ${difficulty === d.id ? "on" : ""}`} onClick={() => setDifficulty(d.id)}>
-              <span className="opt-icon">{d.icon}</span><b>{d.name}</b><span className="small muted">{d.text}</span>
+            <button key={d.id} type="button" className={`card opt ${difficulty === d.id ? "on" : ""}`} onClick={() => setDifficulty(d.id)}><b>{d.name}</b><span className="small muted">{d.text}</span>
             </button>
           ))}
         </div>
@@ -120,7 +122,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
       <section className="panel panel-pad" style={{ marginTop: 14 }}>
         <h2 className="section-title">4 · Escenario</h2>
         <div className="scene-grid">
-          <button type="button" className={`scene-card ${scene === "" ? "on" : ""}`} onClick={() => setScene("")}><span className="scene-rand">🎲</span><b>Aleatorio</b></button>
+          <button type="button" className={`scene-card ${scene === "" ? "on" : ""}`} onClick={() => setScene("")}><b>Aleatorio</b></button>
           {SCENES.map((s) => (
             <button key={s.id} type="button" className={`scene-card ${scene === s.id ? "on" : ""}`} onClick={() => setScene(s.id)} style={{ backgroundImage: `linear-gradient(transparent 40%, rgba(0,0,0,.75)), url(/fx/${s.file})` }}>
               <b>{s.name}</b>
@@ -133,7 +135,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <div>
           <b>{mode === "random" ? "Random Battle" : chosen ? chosen.name : "Elige un equipo"}</b>
           <div className="small muted">
-            {rivalCount} {rivalCount === 1 ? "Pokémon" : "Pokémon"} por bando · {level ? `Nv. ${level}` : "nivel automático"} · IA {DIFFS.find((d) => d.id === difficulty)?.name.toLowerCase()} · {scene ? SCENES.find((s) => s.id === scene)?.name : "escenario aleatorio"}
+            {rivalCount} {rivalCount === 1 ? "Pokémon" : "Pokémon"} por bando · {gen ? `${gen}ª gen` : "todas las gens"} · {level ? `Nv. ${level}` : "nivel automático"} · IA {DIFFS.find((d) => d.id === difficulty)?.name.toLowerCase()} · {scene ? SCENES.find((s) => s.id === scene)?.name : "escenario aleatorio"}
           </div>
         </div>
         <button type="button" className="btn btn-gold btn-big" onClick={start} disabled={!ready}>¡A combatir!</button>

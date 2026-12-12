@@ -6,6 +6,8 @@ import { battlesApi, teamsApi } from "@/lib/client-api";
 import { PVP_FORMATS, pvpFormatName, type BattleSummary } from "@/lib/pvp";
 import { importTeam, teamProblems, type SavedTeam } from "@/lib/teams";
 import { pokemonName } from "@/components/PokemonPicker";
+import GenPicker from "@/components/GenPicker";
+import { joinFormat } from "@/lib/gens";
 import TeamCards from "@/components/TeamCards";
 
 const ago = (iso: string) => {
@@ -31,6 +33,7 @@ export default function PvpLobby() {
   const [data, setData] = useState<{ open: BattleSummary[]; mine: BattleSummary[]; me: string } | null>(null);
   const [teams, setTeams] = useState<SavedTeam[]>([]);
   const [format, setFormat] = useState("gen9randombattle");
+  const [gen, setGen] = useState(0);
   const [team, setTeam] = useState("");
   const [joinTeam, setJoinTeam] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
@@ -60,7 +63,7 @@ export default function PvpLobby() {
   const needsTeam = (f: string) => PVP_FORMATS.find((x) => x.id === f)?.team ?? false;
   const create = async () => {
     setBusy(true);
-    const r = await battlesApi<{ id: string; code: string }>("create", { format, team_id: team });
+    const r = await battlesApi<{ id: string; code: string }>("create", { format: joinFormat(format, gen), team_id: team });
     setBusy(false);
     if (!r.ok) return setMsg({ text: r.error ?? "Error del servidor.", bad: true });
     setMsg({ text: `Reto creado. Código: ${r.code}. Pásaselo a quien quieras o espera a que alguien lo acepte.` });
@@ -105,14 +108,14 @@ export default function PvpLobby() {
             <div className="opt-grid">
               {PVP_FORMATS.map((f) => (
                 <button key={f.id} type="button" className={`card opt opt-sm ${format === f.id ? "on" : ""}`} onClick={() => setFormat(f.id)}>
-                  <span className="opt-icon">{f.team ? "🛡️" : "🎲"}</span>
                   <b>{pvpFormatName(f.id)}</b>
                   <span className="small muted">{f.team ? "Con tu equipo" : "Equipos al azar"}</span>
                 </button>
               ))}
             </div>
           </div>
-          {needsTeam(format) && <div className="pvp-field"><span className="label">Tu equipo</span><TeamCards teams={teams} value={team} onChange={setTeam} /></div>}
+          <div className="pvp-field"><span className="label">Generación de los Pokémon</span><GenPicker value={gen} onChange={setGen} /></div>
+          {needsTeam(format) && <div className="pvp-field"><span className="label">Tu equipo</span><TeamCards teams={teams} value={team} onChange={setTeam} gen={gen} /></div>}
           <button type="button" className="btn btn-gold" onClick={create} disabled={busy || (needsTeam(format) && !team)}>Crear reto</button>
           {myOpen.length > 0 && (
             <>

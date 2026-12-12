@@ -5,6 +5,7 @@ import { randomInt } from "node:crypto";
 import { db, isMissingTable } from "@/lib/supabase";
 import { memberFromRequest } from "@/lib/auth";
 import { ok, fail, readJson, serverError } from "@/lib/api";
+import { splitFormat, teamGenProblems } from "@/lib/gens";
 import { CLAIM_AFTER_MS, PVP_FORMATS, type BattleSummary, type BattleView } from "@/lib/pvp";
 import { importTeam, teamProblems } from "@/lib/teams";
 import { INDEX } from "@/lib/pokedex-server";
@@ -52,13 +53,16 @@ async function teamText(memberId: string, teamId: unknown) {
 }
 /** Comprueba el equipo elegido para el formato. Devuelve [texto, error]. */
 async function pickTeam(memberId: string, format: string, teamId: unknown): Promise<[string, string | null]> {
-  const f = PVP_FORMATS.find((x) => x.id === format);
+  const { base, gen } = splitFormat(format);
+  const f = PVP_FORMATS.find((x) => x.id === base);
   if (!f) return ["", "Formato desconocido."];
   if (!f.team) return ["", null];
   const text = await teamText(memberId, teamId);
   if (!text) return ["", "Elige uno de tus equipos."];
   const basic = teamProblems(importTeam(text).sets, (s) => s.nickname || NAME.get(s.species) || "Un Pokémon");
   if (basic.length) return ["", `Tu equipo aún no está listo: ${basic.slice(0, 3).join(" ")} Complétalo en el teambuilder.`];
+  const genBad = teamGenProblems(importTeam(text).sets, gen, (id) => NAME.get(id) || "Un Pokémon");
+  if (genBad.length) return ["", `Tu equipo no cumple el límite de generación: ${genBad[0]}`];
   let problems: string[];
   try { problems = validateTeam(format, text); } catch (e) { console.error("validateTeam", e); return ["", "No se pudo comprobar tu equipo. Revísalo en el teambuilder."]; }
   if (problems.length) return ["", `Tu equipo no es legal en este formato: ${problems.slice(0, 3).join(" ")}`];
