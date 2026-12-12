@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { battlesApi } from "@/lib/client-api";
 import { swapSides } from "@/lib/battle/protocol";
-import { useBattlePlayback } from "@/lib/battle/playback";
+import { useBattlePlayback, type FxRunner } from "@/lib/battle/playback";
 import { sceneFor } from "@/lib/battle/fx";
 import { PVP_POLL_MS, pvpFormatName, type BattleView } from "@/lib/pvp";
 import { BattleBoard, playFxSound, useBattleMusic } from "../BattleView";
@@ -32,7 +32,8 @@ export default function PvpBattle({ id }: { id: string }) {
 
   const log = useMemo(() => (!view ? "" : view.side === "p2" ? swapSides(view.log) : view.log), [view]);
   // Al entrar con el combate ya empezado se muestra tal cual; lo nuevo se anima paso a paso
-  const { state, fx, busy } = useBattlePlayback(log, { instantFirst: true, onFx: playFxSound });
+  const runner: FxRunner = useRef(null);
+  const { state, fx, busy } = useBattlePlayback(log, { instantFirst: true, onFx: playFxSound, runner });
   const finishedNow = view?.status === "finished" && !busy;
   useBattleMusic(view?.code ?? id, !!view && view.status === "active", finishedNow ? (view?.winner === "me" ? "win" : view?.winner === "tie" ? "tie" : "lose") : null);
   const request = useMemo(() => (view?.request ? JSON.parse(view.request) : null), [view]);
@@ -60,7 +61,7 @@ export default function PvpBattle({ id }: { id: string }) {
       </div>
       {actionError && <p className="small" style={{ color: "var(--danger)" }}>{actionError}</p>}
       <BattleBoard
-        state={state} request={request} canAct={view.status !== "finished" && !view.chosen && !sending && !!request} fx={fx} busy={busy} scene={sceneFor(view.code).id}
+        state={state} request={request} canAct={view.status !== "finished" && !view.chosen && !sending && !!request} fx={fx} busy={busy} scene={sceneFor(view.code).id} runner={runner}
         waitingText={waitingText}
         onChoose={(c) => act("choose", { choice: c })}
         finished={finished ? (

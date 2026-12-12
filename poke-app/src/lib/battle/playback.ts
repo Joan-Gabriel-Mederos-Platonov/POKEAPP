@@ -13,7 +13,9 @@ export type Playback = { state: BState; fx: Fx | null; busy: boolean };
  * instantFirst: si la primera vez ya llega un combate empezado (al recargar la página), se aplica sin animar.
  * onFx: para los sonidos.
  */
-export function useBattlePlayback(log: string, { instantFirst = false, onFx }: { instantFirst?: boolean; onFx?: (fx: Fx) => void } = {}): Playback {
+export type FxRunner = { current: ((fx: Fx, state: BState) => Promise<void> | void) | null };
+
+export function useBattlePlayback(log: string, { instantFirst = false, onFx, runner }: { instantFirst?: boolean; onFx?: (fx: Fx) => void; runner?: FxRunner } = {}): Playback {
   const [view, setView] = useState<Playback>({ state: initialState(), fx: null, busy: false });
   const st = useRef<BState>(initialState());
   const lines = useRef<string[]>([]);
@@ -51,13 +53,21 @@ export function useBattlePlayback(log: string, { instantFirst = false, onFx }: {
       const all = lines.current;
       while (idx.current < all.length) {
         const line = all[idx.current++];
+        const prev = st.current;
         st.current = reduce(st.current, line);
-        const fx = fxFor(line, ++fxId.current, st.current);
+        const fx = fxFor(line, ++fxId.current, st.current, prev);
         // Con la pestaña oculta no se anima (se aplica todo de golpe)
         if (fx && document.visibilityState === "visible") {
           setView({ state: st.current, fx, busy: true });
           onFxRef.current?.(fx);
-          timer.current = setTimeout(pump, fx.ms);
+          // La animación de Showdown dice cuándo termina; si no hay escena, se espera lo previsto (con tope)
+          const run = runner?.current?.(fx, st.current);
+          if (run && typeof (run as Promise<void>).then === "function") {
+            let done = false;
+            const next = () => { if (done) return; done = true; if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(pump, 120); };
+            timer.current = setTimeout(next, 4500);
+            (run as Promise<void>).then(next, next);
+          } else timer.current = setTimeout(pump, fx.ms);
           return;
         }
       }
