@@ -2,7 +2,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { teamsApi } from "@/lib/client-api";
-import { formatName, importTeam, type SavedTeam } from "@/lib/teams";
+import { formatName, importTeam, teamProblems, type SavedTeam } from "@/lib/teams";
+import { pokemonName } from "@/components/PokemonPicker";
+
+const problemsOf = (t: SavedTeam) => teamProblems(importTeam(t.data).sets, (s) => s.nickname || pokemonName(s.species));
 import { spriteUrl } from "@/lib/pokemon";
 import type { BattleSetup as Setup, Difficulty } from "@/lib/battle/engine";
 import BattleView from "./BattleView";
@@ -38,16 +41,20 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
           <b>Equipo aleatorio</b>
           <span className="small muted">Como en Random Battle: tú y la IA recibís un equipo al azar ya preparado.</span>
         </button>
-        {(teams ?? []).map((t) => (
-          <button key={t.id} type="button" className={`card pick ${pick === t.id ? "on" : ""}`} onClick={() => setPick(t.id)}>
+        {(teams ?? []).map((t) => {
+          const bad = problemsOf(t);
+          return (
+          <button key={t.id} type="button" className={`card pick ${pick === t.id ? "on" : ""}`} onClick={() => setPick(t.id)} disabled={bad.length > 0} title={bad.join(" ")} style={bad.length ? { opacity: .6, cursor: "not-allowed" } : undefined}>
             <b>{t.name}</b>
             <span className="small muted">{formatName(t.format)}</span>
+            {bad.length > 0 && <span className="small" style={{ color: "var(--danger)" }}>No está listo: {bad[0]}</span>}
             <span className="pick-sprites">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {importTeam(t.data).sets.map((s, i) => <img key={i} src={spriteUrl(s.species)} alt="" width={40} height={40} />)}
             </span>
           </button>
-        ))}
+          );
+        })}
       </div>
       {teams === null && <p className="small muted">Cargando tus equipos…</p>}
       {error && <p className="small" style={{ color: "var(--danger)" }}>{error}</p>}
@@ -59,7 +66,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <button type="button" className={`chip ${difficulty === "easy" ? "active" : ""}`} onClick={() => setDifficulty("easy")}>Fácil: elige al azar</button>
         <button type="button" className={`chip ${difficulty === "normal" ? "active" : ""}`} onClick={() => setDifficulty("normal")}>Normal: piensa sus jugadas</button>
       </div>
-      <button type="button" className="btn btn-gold" style={{ marginTop: 20 }} onClick={start} disabled={pick !== "random" && !teams?.some((t) => t.id === pick)}>¡A combatir!</button>
+      <button type="button" className="btn btn-gold" style={{ marginTop: 20 }} onClick={start} disabled={pick !== "random" && !teams?.some((t) => t.id === pick && !problemsOf(t).length)}>¡A combatir!</button>
     </section>
   );
 }

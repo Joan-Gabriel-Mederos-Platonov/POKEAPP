@@ -15,11 +15,17 @@ export const dynamic = "force-dynamic";
 export const viewport = { themeColor: "#0c0b14" };
 
 export const metadata: Metadata = {
-  title: { default: "Poke KBT", template: "%s · Poke KBT" },
-  description: "La web privada de Pokémon del equipo KBT.",
+  title: { default: "Poke KBT · Pokédex, combates y juegos Pokémon", template: "%s · Poke KBT" },
+  description: "La web privada de Pokémon del equipo KBT: Pokédex de Kanto a Paldea, regiones, tipos, movimientos, teambuilder, combates con el motor de Showdown, salas de Nuzlocke y juegos semanales.",
+  applicationName: "Poke KBT",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Poke KBT", statusBarStyle: "black-translucent" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Favicon: la Poké Ball roja (SVG para navegadores modernos, .ico para los demás) e icono para iPhone
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "48x48" }],
+    shortcut: "/favicon.ico",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 // Aplica el tema guardado antes de pintar para evitar parpadeos

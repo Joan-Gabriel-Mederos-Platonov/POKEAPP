@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { battlesApi, teamsApi } from "@/lib/client-api";
 import { PVP_FORMATS, pvpFormatName, type BattleSummary } from "@/lib/pvp";
-import { importTeam, type SavedTeam } from "@/lib/teams";
+import { importTeam, teamProblems, type SavedTeam } from "@/lib/teams";
+import { pokemonName } from "@/components/PokemonPicker";
 
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -16,7 +17,10 @@ function TeamSelect({ teams, value, onChange }: { teams: SavedTeam[]; value: str
   return (
     <select className="input" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Equipo">
       <option value="">Elige tu equipo…</option>
-      {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+      {teams.map((t) => {
+        const bad = teamProblems(importTeam(t.data).sets, (s) => s.nickname || pokemonName(s.species));
+        return <option key={t.id} value={t.id} disabled={bad.length > 0}>{t.name}{bad.length ? ` (no está listo: ${bad[0]})` : ""}</option>;
+      })}
     </select>
   );
 }

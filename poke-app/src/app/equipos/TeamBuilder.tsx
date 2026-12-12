@@ -7,7 +7,7 @@ import TypeBadge from "@/components/TypeBadge";
 import { teamsApi } from "@/lib/client-api";
 import { EV_MAX, EV_TOTAL, STAT_KEYS, STAT_SHORT, calcStat, type Nature } from "@/lib/competitive";
 import { TYPES, TYPE_COLOR, spriteUrl, type TypeId } from "@/lib/pokemon";
-import { FORMATS, SD, abilityName, emptySet, exportTeam, formatName, importTeam, itemName, moveName, moveType, type MonSet, type SavedTeam } from "@/lib/teams";
+import { FORMATS, SD, abilityName, emptySet, exportTeam, formatName, importTeam, itemName, moveName, moveType, teamProblems, type MonSet, type SavedTeam } from "@/lib/teams";
 
 const BASE = baseStats as Record<string, number[]>;
 type Draft = { id: string | null; name: string; format: string; sets: MonSet[] };
@@ -60,7 +60,8 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
     if (!r.ok) return setMsg({ text: r.error ?? "Error del servidor.", bad: true });
     setDraft({ ...draft, id: r.id ?? draft.id });
     setDirty(false);
-    setMsg({ text: "Equipo guardado." });
+    const bad = teamProblems(draft.sets, (s) => s.nickname || pokemonName(s.species));
+    setMsg(bad.length ? { text: `Equipo guardado, pero aún no sirve para combatir: ${bad.slice(0, 3).join(" ")}`, bad: true } : { text: "Equipo guardado." });
     load();
   };
   const remove = async () => {
@@ -141,7 +142,7 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
         <button type="button" className="btn" onClick={validate}>Comprobar si es legal</button>
         <button type="button" className="btn" onClick={() => { setIo("export"); setIoText(exportTeam(draft.sets)); }}>Exportar</button>
         <button type="button" className="btn" onClick={() => { setIo("import"); setIoText(""); }}>Importar</button>
-        {draft.id && !dirty && <Link href={`/combate?team=${draft.id}`} className="btn">Combatir con este equipo</Link>}
+        {draft.id && !dirty && !teamProblems(draft.sets).length && <Link href={`/combate?team=${draft.id}`} className="btn">Combatir con este equipo</Link>}
         {draft.id && <button type="button" className="btn btn-danger" onClick={remove}>Borrar</button>}
       </div>
       {msg && <p className="small" style={{ color: msg.bad ? "var(--danger)" : "var(--ok)" }}>{msg.text}</p>}
