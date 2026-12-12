@@ -188,17 +188,17 @@ function FavoritesTab({ profile }: { profile: Profile }) {
   return (
     <div>
       <p className="muted small" style={{ marginTop: 0 }}>Tu equipo soñado: hasta 6 Pokémon. Se verá en tu ficha de miembro. ({team.filter(Boolean).length}/6)</p>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginBottom: 14 }}>
+      <div className="fav-grid">
         {team.map((id, i) => (
-          <div key={i} className="panel" style={{ padding: 8, textAlign: "center", background: "var(--panel-2)", minHeight: 96 }}>
+          <div key={i} className="panel fav-slot">
             {id ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img loading="lazy" decoding="async" src={spriteUrl(id)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
+                <img loading="lazy" decoding="async" src={spriteUrl(id)} alt="" width={56} height={56} style={{ imageRendering: "pixelated", display: "block", margin: "0 auto" }} />
                 <div className="small" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pokemonName(id)}</div>
                 <button className="btn-link small" onClick={() => setTeam((t) => t.map((x, k) => (k === i ? null : x)))}>Quitar</button>
               </>
-            ) : <div className="muted small" style={{ paddingTop: 34 }}>Hueco libre</div>}
+            ) : <div className="muted small">Hueco libre</div>}
           </div>
         ))}
       </div>
