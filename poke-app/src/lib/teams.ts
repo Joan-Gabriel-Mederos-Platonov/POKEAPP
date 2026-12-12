@@ -134,5 +134,20 @@ export function importTeam(text: string): { sets: MonSet[]; warnings: string[] }
   return { sets, warnings };
 }
 
+/**
+ * Problemas que impiden usar un equipo en un combate (en español). Vacío = el equipo sirve.
+ * nameOf da el nombre que se enseña de cada Pokémon (por defecto, el mote o el nombre de Showdown).
+ */
+export function teamProblems(sets: MonSet[], nameOf: (s: MonSet) => string = (s) => s.nickname || SD.species[String(s.species)] || "Un Pokémon"): string[] {
+  if (!sets.length) return ["El equipo está vacío."];
+  const out: string[] = [];
+  if (sets.length > 6) out.push("Un equipo puede tener como mucho 6 Pokémon.");
+  for (const s of sets) {
+    if (!s.species) { out.push("Hay un hueco sin Pokémon elegido."); continue; }
+    if (!s.moves.filter(Boolean).length) out.push(`${nameOf(s)} no tiene movimientos.`);
+  }
+  return out;
+}
+
 export const TEAM_LIMITS = { teams: 50, name: 60, data: 6000 };
 export type SavedTeam = { id: string; name: string; format: string; data: string; updated_at: string };

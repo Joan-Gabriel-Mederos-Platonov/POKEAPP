@@ -6,6 +6,8 @@ import { db, isMissingTable } from "@/lib/supabase";
 import { memberFromRequest } from "@/lib/auth";
 import { ok, fail, readJson, serverError } from "@/lib/api";
 import { CLAIM_AFTER_MS, PVP_FORMATS, type BattleSummary, type BattleView } from "@/lib/pvp";
+import { importTeam, teamProblems } from "@/lib/teams";
+import { INDEX } from "@/lib/pokedex-server";
 import { chooseSim, forfeitSim, startSim, validateTeam, type SideId, type SimOut } from "@/lib/battle/server-sim";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ const uuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{3
 const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
 const CHOICE = /^(move [1-4]( terastallize)?|switch [1-6]|team [1-6]{1,6}|default)$/;
 const DAY = 86_400_000;
+const NAME = new Map(INDEX.map((p) => [p.id, p.name]));
 
 type Row = {
   id: string; code: string; format: string; status: string; p1_id: string; p2_id: string | null; p1_team: string; p2_team: string;
@@ -54,7 +57,10 @@ async function pickTeam(memberId: string, format: string, teamId: unknown): Prom
   if (!f.team) return ["", null];
   const text = await teamText(memberId, teamId);
   if (!text) return ["", "Elige uno de tus equipos."];
-  const problems = validateTeam(format, text);
+  const basic = teamProblems(importTeam(text).sets, (s) => s.nickname || NAME.get(s.species) || "Un Pokémon");
+  if (basic.length) return ["", `Tu equipo aún no está listo: ${basic.slice(0, 3).join(" ")} Complétalo en el teambuilder.`];
+  let problems: string[];
+  try { problems = validateTeam(format, text); } catch (e) { console.error("validateTeam", e); return ["", "No se pudo comprobar tu equipo. Revísalo en el teambuilder."]; }
   if (problems.length) return ["", `Tu equipo no es legal en este formato: ${problems.slice(0, 3).join(" ")}`];
   return [text, null];
 }

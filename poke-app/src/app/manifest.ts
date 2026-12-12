@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Poke KBT",
     short_name: "Poke KBT",
-    description: "La web privada de Pokémon del equipo KBT.",
+    description: "La web privada de Pokémon del equipo KBT: Pokédex, combates, Nuzlocke y juegos.",
     lang: "es",
     start_url: "/",
     scope: "/",
