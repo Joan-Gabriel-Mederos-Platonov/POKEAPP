@@ -68,13 +68,14 @@ export function communityPreviews() {
 
 async function loadCommunityPreviews() {
   const nowIso = new Date().toISOString();
-  const [results, tours, shares, shareCount, next, upcoming] = await Promise.all([
+  const [results, tours, shares, shareCount, next, upcoming, triviaTop] = await Promise.all([
     safe(() => db().from("battle_results").select("p1_id, p2_id, winner_id").order("finished_at", { ascending: false }).limit(3000)),
     safe(() => db().from("tournaments").select("name, status").in("status", ["open", "active"]).order("created_at", { ascending: false }).limit(20)),
     safe(() => db().from("team_shares").select("name, data, member_id").order("created_at", { ascending: false }).limit(1)),
     safe(() => db().from("team_shares").select("id", { count: "exact", head: true })),
     safe(() => db().from("events").select("title, kind, starts_at").gte("starts_at", nowIso).order("starts_at").limit(1)),
     safe(() => db().from("events").select("id", { count: "exact", head: true }).gte("starts_at", nowIso)),
+    safe(() => db().from("trivia_answers").select("member_id, score").eq("week", weekId()).order("score", { ascending: false }).limit(1)),
   ]);
   const rows = (results?.data as { p1_id: string; p2_id: string; winner_id: string | null }[] | null) ?? [];
   const wins = new Map<string, { w: number; n: number }>();
@@ -85,7 +86,8 @@ async function loadCommunityPreviews() {
   }
   const top = [...wins.entries()].sort((a, b) => b[1].w - a[1].w || a[1].n - b[1].n).slice(0, 3);
   const share = (shares?.data as { name: string; data: string; member_id: string }[] | null)?.[0];
-  const ids = [...new Set([...top.map(([id]) => id), ...(share ? [share.member_id] : [])])];
+  const tt = (triviaTop?.data as { member_id: string; score: number }[] | null)?.[0];
+  const ids = [...new Set([...top.map(([id]) => id), ...(share ? [share.member_id] : []), ...(tt ? [tt.member_id] : [])])];
   const names = new Map<string, string>();
   if (ids.length) {
     const m = await safe(() => db().from("members").select("id, display_name").in("id", ids));
@@ -94,6 +96,7 @@ async function loadCommunityPreviews() {
   const t = (tours?.data as { name: string; status: string }[] | null) ?? [];
   const ev = (next?.data as { title: string; kind: string; starts_at: string }[] | null)?.[0];
   return {
+    triviaLeader: tt ? { name: names.get(tt.member_id) ?? "—", score: tt.score } : null,
     ranking: results ? { total: rows.length, top: top.map(([id, e]) => ({ name: names.get(id) ?? "—", w: e.w, n: e.n })) } : null,
     torneos: tours ? { open: t.filter((x) => x.status === "open").length, active: t.filter((x) => x.status === "active").length, last: t[0]?.name ?? "" } : null,
     shares: shares ? { count: shareCount?.count ?? 0, name: share?.name ?? "", by: share ? names.get(share.member_id) ?? "" : "", sprites: share ? importTeam(share.data).sets.map((x) => x.species).filter(Boolean).slice(0, 6) : [] } : null,
@@ -103,7 +106,7 @@ async function loadCommunityPreviews() {
 
 export async function memberPreviews(memberId: string) {
   const week = weekId();
-  const [teams, open, mine, rooms, myRooms, trivia, triviaWeek, guess, dex] = await Promise.all([
+  const [teams, open, mine, rooms, myRooms, trivia, triviaWeek, guess, dex, hunts, quiz] = await Promise.all([
     safe(() => db().from("teams").select("name, data", { count: "exact" }).eq("member_id", memberId).order("updated_at", { ascending: false }).limit(1)),
     safe(() => db().from("battles").select("id", { count: "exact", head: true }).eq("status", "waiting")),
     safe(() => db().from("battles").select("id", { count: "exact", head: true }).or(`p1_id.eq.${memberId},p2_id.eq.${memberId}`).eq("status", "active")),
@@ -113,7 +116,11 @@ export async function memberPreviews(memberId: string) {
     safe(() => db().from("trivia_answers").select("member_id", { count: "exact", head: true }).eq("week", week)),
     safe(() => db().from("guess_progress").select("found").eq("member_id", memberId).maybeSingle()),
     safe(() => db().from("dex_progress").select("seen, caught").eq("member_id", memberId).maybeSingle()),
+    safe(() => db().from("shiny_hunts").select("pokemon, count, found_at").eq("member_id", memberId).order("updated_at", { ascending: false }).limit(40)),
+    safe(() => db().from("quiz_runs").select("score, mode").eq("member_id", memberId).order("created_at", { ascending: false }).limit(30)),
   ]);
+  const hs = (hunts?.data as { pokemon: number; count: number; found_at: string | null }[] | null) ?? [];
+  const qs = (quiz?.data as { score: number; mode: string }[] | null) ?? [];
   const team = (teams?.data as { name: string; data: string }[] | null)?.[0];
   const found = ((guess?.data as { found: string } | null)?.found ?? "").split(",").filter(Boolean).length;
   return {
@@ -122,6 +129,8 @@ export async function memberPreviews(memberId: string) {
     nuzlocke: rooms ? { active: rooms.count ?? 0, mine: myRooms?.count ?? 0 } : null,
     trivia: trivia ? { score: (trivia.data as { score: number } | null)?.score ?? null, players: triviaWeek?.count ?? 0 } : null,
     guess: guess ? { found } : null,
+    shiny: hunts ? { active: hs.filter((h) => !h.found_at).slice(0, 3), found: hs.filter((h) => h.found_at).length, encounters: hs.reduce((a, h) => a + h.count, 0) } : null,
+    quiz: quiz ? { runs: qs.length, best: qs.reduce((a, r) => Math.max(a, r.score), 0), last: qs[0]?.score ?? null } : null,
     dex: dex ? { seen: ((dex.data as { seen: string } | null)?.seen ?? "").split(",").filter(Boolean).length, caught: ((dex.data as { caught: string } | null)?.caught ?? "").split(",").filter(Boolean).length } : null,
   };
 }

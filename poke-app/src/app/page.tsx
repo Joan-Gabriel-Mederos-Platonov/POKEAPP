@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { PUBLIC_COLUMNS, type Profile } from "@/lib/profile";
+import { shinySprite } from "@/lib/shiny";
 import { artworkUrl, padDex, spriteUrl, TYPE_NAME, type TypeId } from "@/lib/pokemon";
 import { CAT_NAME, itemSprite } from "@/lib/moves";
 import { STATUS, WEATHER } from "@/lib/conditions";
@@ -23,6 +24,17 @@ const sprite = (id: number, size = 56, key: number | string = id) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img key={key} src={spriteUrl(id)} alt="" width={size} height={size} loading="lazy" className="px" />
 );
+
+/** Estado vacío cuidado: tres sprites y una llamada a la acción, en vez de un hueco. */
+function Empty({ ids, text, cta }: { ids: number[]; text: string; cta: string }) {
+  return (
+    <div className="pv-empty-sprites">
+      <div className="pv-strip pv-three">{ids.map((id) => sprite(id, 56, id))}</div>
+      <span className="small muted">{text}</span>
+      <span className="pv-cta">{cta} →</span>
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const { member: me, access } = await getViewer();
@@ -89,7 +101,7 @@ export default async function HomePage() {
           <div><b className="pv-big mono">{mine.battles.open}</b><span className="small muted">{mine.battles.open === 1 ? "reto abierto" : "retos abiertos"}</span></div>
           <div><b className="pv-big mono">{mine.battles.mine}</b><span className="small muted">{mine.battles.mine === 1 ? "combate tuyo en curso" : "combates tuyos en curso"}</span></div>
         </div>
-      ) : <div className="pv-empty">Reta a otro miembro o practica contra la IA.</div>,
+      ) : <Empty ids={[6, 9, 3]} text="Reta a otro miembro o practica contra la IA." cta="Empezar un combate" />,
       foot: "Contra la IA o contra el grupo",
     },
     equipos: {
@@ -98,7 +110,7 @@ export default async function HomePage() {
           <div className="pv-strip">{mine.teams.sprites.map((id, i) => sprite(id, 56, i))}</div>
           <div className="small muted" style={{ marginTop: 6 }}>Último: <b style={{ color: "var(--text)" }}>{mine.teams.name}</b></div>
         </div>
-      ) : <div className="pv-empty">Aún no tienes equipos. Monta el primero o impórtalo de Showdown.</div>,
+      ) : <Empty ids={[25, 133, 149]} text="Aún no tienes equipos. Monta el primero o impórtalo de Showdown." cta="Crear equipo" />,
       foot: mine?.teams ? `${mine.teams.count} ${mine.teams.count === 1 ? "equipo guardado" : "equipos guardados"}` : "Importa y exporta en formato Showdown",
     },
     competitivo: {
@@ -116,7 +128,7 @@ export default async function HomePage() {
           <div><b className="pv-big mono">{mine.nuzlocke.active}</b><span className="small muted">{mine.nuzlocke.active === 1 ? "sala activa" : "salas activas"}</span></div>
           <div><b className="pv-big mono">{mine.nuzlocke.mine}</b><span className="small muted">{mine.nuzlocke.mine === 1 ? "sala tuya" : "salas tuyas"}</span></div>
         </div>
-      ) : <div className="pv-empty">Crea una sala y comparte el código con el grupo.</div>,
+      ) : <Empty ids={[1, 4, 7]} text="Crea una sala y comparte el código con el grupo." cta="Crear sala" />,
       foot: "Equipos, vidas y medallas en directo",
     },
     retos: {
@@ -134,8 +146,8 @@ export default async function HomePage() {
         ) : (
           <div className="pv-nums"><div><b className="pv-big mono">{mine.trivia.score}/5</b><span className="small muted">tus aciertos esta semana</span></div><div><b className="pv-big mono">{mine.trivia.players}</b><span className="small muted">han jugado</span></div></div>
         )
-      ) : <div className="pv-empty">Cinco preguntas nuevas cada lunes.</div>,
-      foot: mine?.trivia?.score === null ? "¡Aún no has jugado esta semana!" : "Preguntas nuevas el lunes",
+      ) : <Empty ids={[132, 54, 52]} text="Cinco preguntas nuevas cada lunes." cta="Jugar la trivia" />,
+      foot: comm.triviaLeader ? `Líder: ${comm.triviaLeader.name} (${comm.triviaLeader.score}/5)` : mine?.trivia?.score === null ? "¡Aún no has jugado esta semana!" : "Preguntas nuevas el lunes",
     },
     siluetas: {
       body: (
@@ -151,13 +163,54 @@ export default async function HomePage() {
       ),
       foot: mine?.guess ? `Llevas ${mine.guess.found} de 1025` : "Adivina los 1025 Pokémon",
     },
+    shiny: {
+      body: mine?.shiny?.active.length ? (
+        <div>
+          <div className="pv-strip pv-shiny">{mine.shiny.active.map((h, i) => (
+            <div key={i} className="pv-hunt">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shinySprite(h.pokemon)} alt="" width={64} height={64} loading="lazy" className="px" />
+              <span className="mono small"><b>{h.count}</b> enc.</span>
+            </div>
+          ))}</div>
+        </div>
+      ) : mine?.shiny?.found ? (
+        <div className="pv-nums"><div><b className="pv-big mono">{mine.shiny.found}</b><span className="small muted">{mine.shiny.found === 1 ? "shiny encontrado" : "shinies encontrados"}</span></div><div><b className="pv-big mono">{mine.shiny.encounters}</b><span className="small muted">encuentros</span></div></div>
+      ) : (
+        <div className="pv-empty-sprites">
+          <div className="pv-strip pv-shiny">{[6, 130, 25].map((id) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={id} src={shinySprite(id)} alt="" width={64} height={64} loading="lazy" className="px" />
+          ))}</div>
+          <span className="pv-cta">Empieza tu primera cacería ✦</span>
+        </div>
+      ),
+      foot: mine?.shiny ? (mine.shiny.active.length ? `${mine.shiny.active.length} ${mine.shiny.active.length === 1 ? "cacería en marcha" : "cacerías en marcha"} · ${mine.shiny.encounters} encuentros` : `${mine.shiny.found} encontrados`) : "Contador de encuentros y probabilidad",
+    },
+    adivina: {
+      body: mine?.quiz?.runs ? (
+        <div className="pv-nums">
+          <div><b className="pv-big mono">{mine.quiz.best}/10</b><span className="small muted">tu mejor marca</span></div>
+          <div><b className="pv-big mono">{mine.quiz.runs}</b><span className="small muted">{mine.quiz.runs === 1 ? "partida" : "partidas"}</span></div>
+        </div>
+      ) : (
+        <div className="pv-empty-sprites">
+          <div className="pv-strip">{d.silhouettes.slice(0, 4).map((p) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={p.id} src={spriteUrl(p.id)} alt="" width={56} height={56} loading="lazy" className="px pixelated-blur" />
+          ))}</div>
+          <span className="pv-cta">Sprite, píxeles, desenfoque o grito</span>
+        </div>
+      ),
+      foot: mine?.quiz?.runs ? `Última partida: ${mine.quiz.last}/10` : "10 Pokémon por partida, cuatro modos",
+    },
     torneos: {
       body: comm.torneos ? (
         <div className="pv-nums">
           <div><b className="pv-big mono">{comm.torneos.open}</b><span className="small muted">{comm.torneos.open === 1 ? "abierto para apuntarse" : "abiertos para apuntarse"}</span></div>
           <div><b className="pv-big mono">{comm.torneos.active}</b><span className="small muted">{comm.torneos.active === 1 ? "en juego" : "en juego"}</span></div>
         </div>
-      ) : <div className="pv-empty">Crea un torneo y apuntad al grupo.</div>,
+      ) : <Empty ids={[150, 384, 483]} text="Crea un torneo y apuntad al grupo." cta="Crear torneo" />,
       foot: comm.torneos?.last ? `Último: ${comm.torneos.last}` : "Eliminatorias con cuadro",
     },
     compartidos: {
@@ -166,7 +219,7 @@ export default async function HomePage() {
           <div className="pv-strip">{comm.shares.sprites.map((id, i) => sprite(id, 56, i))}</div>
           <div className="small muted" style={{ marginTop: 6 }}>Último: <b style={{ color: "var(--text)" }}>{comm.shares.name}</b>{comm.shares.by ? ` · de ${comm.shares.by}` : ""}</div>
         </div>
-      ) : <div className="pv-empty">Aún nadie ha publicado un equipo. Sé el primero.</div>,
+      ) : <Empty ids={[6, 94, 248]} text="Aún nadie ha publicado un equipo. Sé el primero." cta="Publicar equipo" />,
       foot: comm.shares ? `${comm.shares.count} ${comm.shares.count === 1 ? "equipo publicado" : "equipos publicados"}` : "Publica, vota y copia equipos",
     },
     calendario: {
@@ -176,13 +229,13 @@ export default async function HomePage() {
           <b className="pv-big">{comm.calendar.title}</b>
           <span className="small muted">{new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(comm.calendar.at))}</span>
         </div>
-      ) : <div className="pv-empty">No hay quedadas a la vista. Crea la primera.</div>,
+      ) : <Empty ids={[25, 39, 143]} text="No hay quedadas a la vista. Crea la primera." cta="Crear evento" />,
       foot: comm.calendar?.count ? `${comm.calendar.count} ${comm.calendar.count === 1 ? "evento próximo" : "eventos próximos"}` : "Quedadas, torneos y retos",
     },
     ranking: {
       body: comm.ranking?.top.length ? (
         <ol className="pv-list pv-rank">{comm.ranking.top.map((t, i) => <li key={i}><b className="mono">{i + 1}</b><span><b>{t.name}</b><small className="muted">{t.w} victorias en {t.n} combates</small></span></li>)}</ol>
-      ) : <div className="pv-empty">Aún no hay combates entre miembros. ¡Reta a alguien!</div>,
+      ) : <Empty ids={[68, 257, 448]} text="Aún no hay combates entre miembros. ¡Reta a alguien!" cta="Retar a alguien" />,
       foot: comm.ranking ? `${comm.ranking.total} combates registrados` : "Victorias, rachas y Pokémon más usados",
     },
   };
