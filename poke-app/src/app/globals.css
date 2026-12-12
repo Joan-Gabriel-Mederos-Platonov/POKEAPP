@@ -356,7 +356,7 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
 .admin-bar { background: var(--grad); color: #fff; text-align: center; padding: 8px 14px; font-size: .9rem; font-weight: 700; }
 .admin-bar a { text-decoration: underline; margin-left: 6px; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *:not(.battle, .battle *) { transition: none !important; animation: none !important; } }
 
 /* Regiones */
 .region-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, border-color .2s; }
@@ -784,7 +784,6 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
 .b-top, .b-hazards, .b-info { position: relative; z-index: 2; }
 .b-hazards { justify-content: space-between; }
 .b-info { background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(4px); }
-@media (prefers-reduced-motion: reduce) { .b-weather { display: none; } }
 
 /* ---- Campo al estilo Showdown (BattleStage.tsx): marco de 640×360 escalado ---- */
 .sd-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
@@ -819,4 +818,3 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
   .b-info-p2 { left: 6px; top: 36px; }
   .b-info-p1 { right: 6px; bottom: 6px; }
 }
-@media (prefers-reduced-motion: reduce) { .sd-fx { display: none; } }
