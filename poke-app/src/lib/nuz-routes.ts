@@ -8,7 +8,7 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
 
 type Rule = { slug: string; test: RegExp; routes: (g: string) => string[] };
 const RULES: Rule[] = [
-  { slug: "kanto", test: /\b(rojo|azul|amarillo|verde hoja|rojo fuego|let'?s go)\b/, routes: () => range(1, 25) },
+  { slug: "kanto", test: /\b(rojo|azul|amarillo|verde hoja|rojo fuego|anil|let'?s go)\b/, routes: () => range(1, 25) },
   { slug: "johto", test: /\b(oro|plata|cristal|heartgold|soulsilver|oro heartgold|plata soulsilver)\b/, routes: () => range(1, 48) },
   { slug: "hoenn", test: /\b(rubi|zafiro|esmeralda|omega|alfa)\b/, routes: () => range(101, 134) },
   { slug: "sinnoh", test: /\b(diamante|perla|platino|brillante|reluciente)\b/, routes: () => range(201, 230) },

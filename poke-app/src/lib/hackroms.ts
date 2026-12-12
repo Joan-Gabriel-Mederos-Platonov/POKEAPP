@@ -80,6 +80,13 @@ export const HACKROMS: Hackrom[] = [
     links: [DRAYANO],
   },
   {
+    id: "anil", name: "Pokémon Añil", base: "Rojo y Azul (reimaginación)", author: "Eric_Lostie", mascot: 6, level: 3,
+    gens: "Pokémon de la 1ª generación, con mecánicas de generaciones posteriores", nuzlocke: true, tags: ["Kanto", "En español", "Tres modos de dificultad"],
+    summary: "Una reimaginación de Pokémon Rojo y Azul en Kanto con mecánicas más recientes. Tiene tres modos (Clásico, Completo y Radical) y está hecha por fans en español.",
+    features: ["Modo Radical: el más difícil, sin objetos en combate.", "Viaje rápido, tipos visibles en combate y límite de nivel según las medallas.", "Entrenamiento de EV en el Dojo de Ciudad Azafrán.", "Líderes de gimnasio de Hoenn como jefes opcionales."],
+    links: [{ label: "Ficha informativa (TV Tropes)", url: "https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonAnil" }],
+  },
+  {
     id: "polished-crystal", name: "Pokémon Polished Crystal", base: "Cristal", author: "Rangi42", mascot: 245, level: 2,
     gens: "Pokémon de la 1ª y 2ª generación, con formas extra", nuzlocke: true, tags: ["Remake", "Gráficos", "Johto y Kanto"],
     summary: "Cristal mejorado a fondo: gráficos más bonitos, tipo Hada, separación físico/especial y muchísimo contenido añadido, manteniendo el espíritu original.",

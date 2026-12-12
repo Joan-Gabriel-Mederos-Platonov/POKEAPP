@@ -16,7 +16,8 @@ import CatBadge from "@/components/CatBadge";
 import RegionMap from "@/components/RegionMap";
 import { pokemonCount } from "@/lib/pokedex-server";
 import { GROUPS, SECTIONS, type Section } from "@/lib/sections";
-import { dailyPicks, memberPreviews } from "./_home/data";
+import DinoGame from "@/components/DinoGame";
+import { communityPreviews, dailyPicks, memberPreviews } from "./_home/data";
 
 const sprite = (id: number, size = 56, key: number | string = id) => (
   // eslint-disable-next-line @next/next/no-img-element
@@ -26,9 +27,10 @@ const sprite = (id: number, size = 56, key: number | string = id) => (
 export default async function HomePage() {
   const { member: me, access } = await getViewer();
   if (access !== "ok") redirect("/acceso");
-  const [{ data: members }, mine] = await Promise.all([
+  const [{ data: members }, mine, comm] = await Promise.all([
     db().from("members").select(PUBLIC_COLUMNS).not("pw_hash", "is", null).order("created_at"),
     me ? memberPreviews(me.id) : Promise.resolve(null),
+    communityPreviews(),
   ]);
   const d = dailyPicks();
   const total = pokemonCount();
@@ -36,7 +38,7 @@ export default async function HomePage() {
   const preview: Record<string, { body: React.ReactNode; foot: string }> = {
     pokedex: {
       body: <div className="pv-strip">{d.strip.map((p) => sprite(p.id, 64))}</div>,
-      foot: `${total} Pokémon y formas, de Kanto a Paldea`,
+      foot: mine?.dex ? `Tu progreso: ${mine.dex.caught} capturados · ${mine.dex.seen} vistos` : `${total} Pokémon y formas, de Kanto a Paldea`,
     },
     regiones: {
       body: <div className="pv-map"><RegionMap region={d.region} mini /></div>,
@@ -149,6 +151,40 @@ export default async function HomePage() {
       ),
       foot: mine?.guess ? `Llevas ${mine.guess.found} de 1025` : "Adivina los 1025 Pokémon",
     },
+    torneos: {
+      body: comm.torneos ? (
+        <div className="pv-nums">
+          <div><b className="pv-big mono">{comm.torneos.open}</b><span className="small muted">{comm.torneos.open === 1 ? "abierto para apuntarse" : "abiertos para apuntarse"}</span></div>
+          <div><b className="pv-big mono">{comm.torneos.active}</b><span className="small muted">{comm.torneos.active === 1 ? "en juego" : "en juego"}</span></div>
+        </div>
+      ) : <div className="pv-empty">Crea un torneo y apuntad al grupo.</div>,
+      foot: comm.torneos?.last ? `Último: ${comm.torneos.last}` : "Eliminatorias con cuadro",
+    },
+    compartidos: {
+      body: comm.shares?.count ? (
+        <div>
+          <div className="pv-strip">{comm.shares.sprites.map((id, i) => sprite(id, 56, i))}</div>
+          <div className="small muted" style={{ marginTop: 6 }}>Último: <b style={{ color: "var(--text)" }}>{comm.shares.name}</b>{comm.shares.by ? ` · de ${comm.shares.by}` : ""}</div>
+        </div>
+      ) : <div className="pv-empty">Aún nadie ha publicado un equipo. Sé el primero.</div>,
+      foot: comm.shares ? `${comm.shares.count} ${comm.shares.count === 1 ? "equipo publicado" : "equipos publicados"}` : "Publica, vota y copia equipos",
+    },
+    calendario: {
+      body: comm.calendar?.title ? (
+        <div className="pv-move">
+          <span className="pill teal">{comm.calendar.kind}</span>
+          <b className="pv-big">{comm.calendar.title}</b>
+          <span className="small muted">{new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(comm.calendar.at))}</span>
+        </div>
+      ) : <div className="pv-empty">No hay quedadas a la vista. Crea la primera.</div>,
+      foot: comm.calendar?.count ? `${comm.calendar.count} ${comm.calendar.count === 1 ? "evento próximo" : "eventos próximos"}` : "Quedadas, torneos y retos",
+    },
+    ranking: {
+      body: comm.ranking?.top.length ? (
+        <ol className="pv-list pv-rank">{comm.ranking.top.map((t, i) => <li key={i}><b className="mono">{i + 1}</b><span><b>{t.name}</b><small className="muted">{t.w} victorias en {t.n} combates</small></span></li>)}</ol>
+      ) : <div className="pv-empty">Aún no hay combates entre miembros. ¡Reta a alguien!</div>,
+      foot: comm.ranking ? `${comm.ranking.total} combates registrados` : "Victorias, rachas y Pokémon más usados",
+    },
   };
 
   const card = (s: Section) => (
@@ -182,6 +218,10 @@ export default async function HomePage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img loading="lazy" decoding="async" src={artworkUrl(d.pokemon.id)} alt={d.pokemon.name} width={150} height={150} className="daily-art" />
         </Link>
+      </section>
+
+      <section className="dino-wrap" aria-label="Juego del Pokémon corredor">
+        <DinoGame pokemon={me?.favorite_pokemon ?? null} />
       </section>
 
       {GROUPS.map((g, gi) => (
