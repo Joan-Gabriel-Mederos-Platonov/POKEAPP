@@ -1508,3 +1508,12 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .ach b { display: block; margin-top: 4px; font-size: .9rem; }
 .ach small { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
 .ach .dexbar-track { height: 6px; margin: 6px 0 0; }
+
+/* Portada: juego del Pokémon corredor (vertical, entre el saludo y Enciclopedia) */
+.dino-wrap { display: flex; justify-content: center; margin-top: 34px; }
+.dino { width: min(100%, 420px); display: flex; flex-direction: column; gap: 10px; }
+.dino-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.dino-top h2 { font-size: 1.25rem; margin: 0; }
+.dino-canvas { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); touch-action: manipulation; cursor: pointer; background: var(--panel); }
+.dino-hint { text-align: center; margin: 0; }
+.pv-rank li { gap: 10px; }
