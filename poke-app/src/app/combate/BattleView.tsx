@@ -5,7 +5,8 @@ import { STATUS_SHORT, type BMon, type BState, type Request, type Side } from "@
 import { useBattlePlayback } from "@/lib/battle/playback";
 import { SCENES, type Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
-import { moveSfx, setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
+import { moveSound, hitSound } from "@/lib/battle/sfx";
+import { setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
 import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
 import BattleStage from "./BattleStage";
 import { SD, dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
@@ -46,10 +47,10 @@ function SoundToggle() {
 /** Sonido de cada efecto. */
 export function playFxSound(fx: Fx) {
   switch (fx.kind) {
-    case "move": { const m = SD.moves[fx.move]; if (fx.miss) { sfx("down"); break; } moveSfx(m?.[2] ?? "normal", m?.[3] ?? "fisico"); break; }
+    case "move": { const m = SD.moves[fx.move]; if (fx.miss) { sfx("down"); break; } moveSound(fx.move, m?.[2] ?? "normal", m?.[3] ?? "fisico"); break; }
     case "prepare": sfx("up"); break;
     case "cant": sfx("down"); break;
-    case "hit": if (!fx.effect) sfx("hit"); break;
+    case "hit": if (!fx.effect) hitSound(fx.pct); else sfx("hit"); break;
     case "shake": sfx("crit"); break;
     case "faint": sfx("faint"); break;
     case "switch": sfx("switch"); break;
