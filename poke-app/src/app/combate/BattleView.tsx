@@ -8,11 +8,24 @@ import type { FxRunner } from "@/lib/battle/playback";
 import { moveSound, hitSound } from "@/lib/battle/sfx";
 import { playCry, setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
 import { spriteUrl } from "@/lib/pokemon";
+import $ from "jquery";
 import BattleStage from "./BattleStage";
 import DoublesPanel from "./DoublesPanel";
 import { BattleLog, ExportTools, FieldPanel, GimmickPicker, MonInfo, MoveGrid, TeamStrip, gimmickSuffix, hpColor, ownPokes, type Gimmick } from "./battle-ui";
 import { SD, dexIdFromSd, itemName, abilityName, toId } from "@/lib/teams";
 
+
+/** Animaciones rápidas: las animaciones de los movimientos se saltan (queda solo el cambio de vida y el registro). */
+function SpeedToggle() {
+  const [fast, setFast] = useState(false);
+  useEffect(() => { const v = localStorage.getItem("pk-fastfx") === "1"; setFast(v); $.fx.off = v; return () => { $.fx.off = false; }; }, []);
+  return (
+    <button type="button" className="b-sound" onClick={() => { const v = !fast; setFast(v); $.fx.off = v; localStorage.setItem("pk-fastfx", v ? "1" : "0"); }}
+      title={fast ? "Animaciones rápidas (pulsa para volver a las normales)" : "Animaciones normales (pulsa para saltarlas)"} aria-label="Velocidad de animaciones">
+      {fast ? "⏩" : "▶️"}
+    </button>
+  );
+}
 
 function SoundToggle() {
   const [on, setOn] = useState(true);
@@ -62,6 +75,16 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
   const sceneInfo = SCENES.find((x) => x.id === scene) ?? SCENES[0];
   const [gimmick, setGimmick] = useState<Gimmick>("");
   const logRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLElement>(null);
+  // Temblor del campo en golpes críticos y súper eficaces. Se reinicia la animación CSS sin volver a montar el campo
+  // (antes se cambiaba la «key», lo que destruía los sprites y dejaba el campo vacío).
+  useEffect(() => {
+    const el = fieldRef.current;
+    if (!el || fx?.kind !== "shake") return;
+    el.classList.remove("fx-shake"); void el.offsetWidth; el.classList.add("fx-shake");
+    const t = setTimeout(() => el.classList.remove("fx-shake"), 320);
+    return () => clearTimeout(t);
+  }, [fx]);
   const choose = (c: string) => { unlockAudio(); setGimmick(""); onChoose(c); };
   const req = request;
   const dbl = state.doubles;
@@ -99,13 +122,13 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
 
   return (
     <div className="battle">
-      <section className={`panel b-field ${fx?.kind === "shake" ? "fx-shake" : ""}`} key={fx?.kind === "shake" ? fx.id : "field"}>
+      <section className="panel b-field" ref={fieldRef}>
         <BattleStage state={state} runner={runner} backdrop={sceneInfo.file} busy={busy}>
           {state.weather && WEATHER_CLASS[state.weather] && <div className={`b-weather ${WEATHER_CLASS[state.weather]}`} aria-hidden="true" />}
           <div className="b-overlay">
             <div className="b-top">
               <span className="small b-chip"><b>{state.names.p2 || "Rival"}</b> <span className="b-balls">{Array.from({ length: state.teamSize.p2 }, (_, i) => <i key={i} className={i < p2Fainted ? "fnt" : i < p2Seen ? "seen" : ""} />)}</span></span>
-              <span className="b-top-right"><span className="small b-chip">{state.turn ? `Turno ${state.turn}` : sceneInfo.name}{state.weather ? ` · ${state.weather}` : ""}</span><SoundToggle /></span>
+              <span className="b-top-right"><span className="small b-chip">{state.turn ? `Turno ${state.turn}` : sceneInfo.name}{state.weather ? ` · ${state.weather}` : ""}</span><SpeedToggle /><SoundToggle /></span>
             </div>
             <div className={`b-infos b-infos-p2 ${dbl ? "dbl" : ""}`}>{mons2.map((m, k) => <MonInfo key={k} m={m} side="p2" />)}</div>
             <div className={`b-infos b-infos-p1 ${dbl ? "dbl" : ""}`}>{mons1.map((m, k) => <MonInfo key={k} m={m} side="p1" own={m ? own.get(m.key) : undefined} exact={exactOf(k)} />)}</div>
