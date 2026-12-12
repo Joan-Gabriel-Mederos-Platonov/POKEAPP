@@ -1722,3 +1722,24 @@ a.region-card:hover .rc-nums b { text-shadow: 0 0 12px var(--acc); }
 .team-slot.empty { opacity: .55; }
 .team-ball { width: 38%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed currentColor; opacity: .35; }
 @media (max-width: 380px) { .team-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Brillo sutil de la cabecera de bienvenida (sigue el «Color de la web»: usa --red-1/--red-2) */
+.home-head {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--red-1) 38%, var(--border));
+  background:
+    radial-gradient(520px 260px at 100% 0%, color-mix(in srgb, var(--red-1) 26%, transparent), transparent 70%),
+    radial-gradient(420px 220px at 0% 100%, color-mix(in srgb, var(--red-2) 12%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--panel), var(--panel-2));
+  box-shadow: var(--shadow), 0 0 26px -10px color-mix(in srgb, var(--red-1) 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--red-1) 22%, transparent);
+  animation: home-glow-in 1.6s ease-out both;
+}
+.home-head::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--red-1) 16%, transparent), transparent);
+  transform: translateX(-120%) skewX(-18deg); opacity: 0;
+  animation: home-sweep 2.8s ease-in-out .5s 1 both;
+}
+@keyframes home-sweep { 0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateX(380%) skewX(-18deg); opacity: 0; } }
+@keyframes home-glow-in { from { box-shadow: var(--shadow), 0 0 0 0 transparent; } 40% { box-shadow: var(--shadow), 0 0 40px -6px color-mix(in srgb, var(--red-1) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .home-head, .home-head::before { animation: none; } }
