@@ -1518,3 +1518,10 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .dino-hint { text-align: center; margin: 0; }
 .pv-rank li { gap: 10px; }
 @media (max-width: 860px) { .dino-canvas { height: 240px; } }
+
+/* Esqueleto de carga (src/app/loading.tsx) */
+.skel { border-radius: 12px; background: linear-gradient(90deg, var(--panel, rgba(255,255,255,.05)) 25%, rgba(255,255,255,.09) 50%, var(--panel, rgba(255,255,255,.05)) 75%); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
+.skel-title { height: 38px; width: min(320px, 70%); margin: 28px 0 14px; }
+.skel-line { height: 16px; width: min(520px, 90%); margin-bottom: 22px; }
+.skel-block { height: 280px; width: 100%; }
+@keyframes skel { to { background-position: -200% 0; } }

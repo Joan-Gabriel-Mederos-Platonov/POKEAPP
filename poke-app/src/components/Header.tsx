@@ -76,7 +76,7 @@ export default function Header({ profile }: { profile: Profile | null }) {
         </Link>
         <nav className="nav" ref={navRef} aria-label="Secciones">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`nav-${n.place}${isActive(n.href) ? " active" : ""}`} aria-current={isActive(n.href) ? "page" : undefined}>{n.label}</Link>
+            <Link key={n.href} href={n.href} prefetch={false} className={`nav-${n.place}${isActive(n.href) ? " active" : ""}`} aria-current={isActive(n.href) ? "page" : undefined}>{n.label}</Link>
           ))}
         </nav>
         <MoreMenu />

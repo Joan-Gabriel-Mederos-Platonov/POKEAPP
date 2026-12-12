@@ -2,6 +2,7 @@
 // Datos de las vistas previas de la portada. Lo "del día" cambia cada día (hora de España) y es igual para todos.
 // Lo que viene de Supabase va protegido: si una tabla aún no existe, esa vista previa sale vacía y la portada sigue.
 import { db } from "@/lib/supabase";
+import { cached } from "@/lib/ttl-cache";
 import { INDEX } from "@/lib/pokedex-server";
 import { MOVES } from "@/lib/moves-server";
 import { REGIONS } from "@/lib/regions";
@@ -60,7 +61,12 @@ export function dailyPicks() {
 }
 
 /** Vistas previas de la comunidad (para cualquier miembro): ranking, torneos, equipos compartidos y calendario. */
-export async function communityPreviews() {
+export function communityPreviews() {
+  // Caché de 60 s: la consulta del ranking trae hasta 3000 combates y la portada la pide en cada visita
+  return cached("home-community", 60_000, loadCommunityPreviews);
+}
+
+async function loadCommunityPreviews() {
   const nowIso = new Date().toISOString();
   const [results, tours, shares, shareCount, next, upcoming] = await Promise.all([
     safe(() => db().from("battle_results").select("p1_id, p2_id, winner_id").order("finished_at", { ascending: false }).limit(3000)),
