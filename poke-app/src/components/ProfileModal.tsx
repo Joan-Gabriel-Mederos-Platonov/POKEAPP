@@ -183,7 +183,7 @@ function FavoritesTab({ profile }: { profile: Profile }) {
             {id ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={spriteUrl(id)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
+                <img loading="lazy" decoding="async" src={spriteUrl(id)} alt="" width={56} height={56} style={{ imageRendering: "pixelated" }} />
                 <div className="small" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pokemonName(id)}</div>
                 <button className="btn-link small" onClick={() => setTeam((t) => t.map((x, k) => (k === i ? null : x)))}>Quitar</button>
               </>
