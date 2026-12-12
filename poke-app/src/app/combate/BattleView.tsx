@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { startBattle, type BattleSetup, type Difficulty, type Engine } from "@/lib/battle/engine";
-import { initialState, reduce, STATUS_SHORT, type BMon, type BState, type Side } from "@/lib/battle/protocol";
+import { initialState, reduce, STATUS_SHORT, type BMon, type BState, type Request, type Side } from "@/lib/battle/protocol";
 import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
 import { dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
 
@@ -31,32 +31,15 @@ function MonCard({ m, side, exact }: { m: BMon | null; side: Side; exact?: { hp:
   );
 }
 
-export default function BattleView({ setup, playerName, difficulty, onExit, onRematch }: {
-  setup: BattleSetup; playerName: string; difficulty: Difficulty; onExit: () => void; onRematch: () => void;
+export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice }: {
+  state: BState; request: Request | null; canAct: boolean; waitingText: string; onChoose: (c: string) => void;
+  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode;
 }) {
-  const [state, setState] = useState<BState>(initialState);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
   const [tera, setTera] = useState(false);
-  const [sent, setSent] = useState(false);
-  const engine = useRef<Engine | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let alive = true;
-    startBattle(setup, playerName, difficulty, (chunk) => {
-      if (!alive) return;
-      setState((s) => reduce(s, chunk));
-      if (chunk.includes("|request|") || chunk.includes("|error|")) setSent(false);
-    }).then((e) => { if (alive) { engine.current = e; setLoading(false); } else e.stop(); })
-      .catch((e) => { console.error(e); if (alive) { setFailed(true); setLoading(false); } });
-    return () => { alive = false; engine.current?.stop(); };
-  }, [setup, playerName, difficulty]);
-
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [state.log.length]);
-
-  const choose = (c: string) => { setSent(true); setTera(false); engine.current?.choose(c); };
-  const req = state.request;
+  const choose = (c: string) => { setTera(false); onChoose(c); };
+  const req = request;
   const p1 = state.active.p1 ? state.mons.p1[state.active.p1] : null;
   const p2 = state.active.p2 ? state.mons.p2[state.active.p2] : null;
   const mySide = req?.side?.pokemon as { ident: string; details: string; condition: string; active: boolean; item: string; baseAbility: string; teraType: string; moves: string[] }[] | undefined;
@@ -69,18 +52,17 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
   })();
   const p2Fainted = Object.values(state.mons.p2).filter((m) => m.fainted).length;
   const p2Seen = Object.keys(state.mons.p2).length;
-  const canAct = !!req && !req.wait && !sent && state.winner === null;
+  const act = canAct && !!req && !req.wait;
   const forceSwitch = !!req?.forceSwitch?.[0];
   const preview = !!req?.teamPreview;
   const trapped = !!(activeReq?.trapped || activeReq?.maybeTrapped);
-
-  if (failed) return <section className="panel panel-pad"><p>No se ha podido empezar el combate.</p><button type="button" className="btn" onClick={onExit}>Volver</button></section>;
+  const myPrefix = new RegExp(`^${req?.side?.id ?? "p1"}: `);
 
   return (
     <div className="battle">
       <section className="panel b-field">
         <div className="b-top">
-          <span className="small"><b>{state.names.p2 || "IA"}</b> <span className="b-balls">{Array.from({ length: state.teamSize.p2 }, (_, i) => <i key={i} className={i < p2Fainted ? "fnt" : i < p2Seen ? "seen" : ""} />)}</span></span>
+          <span className="small"><b>{state.names.p2 || "Rival"}</b> <span className="b-balls">{Array.from({ length: state.teamSize.p2 }, (_, i) => <i key={i} className={i < p2Fainted ? "fnt" : i < p2Seen ? "seen" : ""} />)}</span></span>
           <span className="small muted">{state.turn ? `Turno ${state.turn}` : ""}{state.weather ? ` · ${state.weather}` : ""}</span>
         </div>
         <MonCard m={p2} side="p2" />
@@ -91,33 +73,24 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
             {state.hazards.p1.length > 0 && <span>Tu lado: {state.hazards.p1.map((h) => moveName(h)).join(", ")}</span>}
           </div>
         )}
-        {loading && <p className="muted small" style={{ textAlign: "center" }}>Cargando el motor de combate…</p>}
+        {notice}
       </section>
 
       <section className="panel panel-pad b-controls">
-        {state.winner !== null ? (
-          <div style={{ textAlign: "center" }}>
-            <h2 style={{ margin: "4px 0 6px" }}>{state.winner === playerName ? "¡Has ganado! 🎉" : state.winner === "" ? "Empate" : "Ha ganado la IA"}</h2>
-            <p className="small muted">Combate terminado en {state.turn} turnos.</p>
-            <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-              <button type="button" className="btn btn-gold" onClick={onRematch}>Revancha</button>
-              <button type="button" className="btn" onClick={onExit}>Cambiar de equipo</button>
-            </div>
-          </div>
-        ) : (
+        {finished ?? (
           <>
             {state.error && <p className="small" style={{ color: "var(--danger)", marginTop: 0 }}>No se puede hacer eso: {state.error}</p>}
-            {!canAct && !loading && <p className="small muted" style={{ marginTop: 0 }}>{sent ? "Esperando a la IA…" : "Esperando…"}</p>}
+            {!act && <p className="small muted" style={{ marginTop: 0 }}>{waitingText}</p>}
             {preview && state.preview.length > 0 && (
               <>
-                <div className="label" style={{ marginBottom: 8 }}>Equipo de la IA</div>
+                <div className="label" style={{ marginBottom: 8 }}>Equipo rival</div>
                 <div className="pick-sprites" style={{ marginBottom: 6 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {state.preview.map((sp, i) => <img key={i} src={spriteUrl(dexIdFromSd(sp))} alt={sp} title={sp} width={56} height={56} />)}
                 </div>
               </>
             )}
-            {canAct && !forceSwitch && !preview && activeReq && (
+            {act && !forceSwitch && !preview && activeReq && (
               <>
                 <div className="label" style={{ marginBottom: 8 }}>Ataques</div>
                 <div className="b-moves">
@@ -138,14 +111,14 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
                 )}
               </>
             )}
-            {canAct && mySide && (
+            {act && mySide && (
               <>
                 <div className="label" style={{ margin: "14px 0 8px" }}>{preview ? "Elige quién sale primero" : forceSwitch ? "Elige quién sale" : trapped ? "No puedes cambiar" : "Cambiar"}</div>
                 <div className="b-switch">
                   {mySide.map((p, i) => {
                     const fnt = p.condition.endsWith(" fnt");
                     const [hp, max] = p.condition.split(" ")[0].split("/").map(Number);
-                    const name = p.ident.replace(/^p1: /, "");
+                    const name = p.ident.replace(myPrefix, "");
                     return (
                       <button key={i} type="button" className="b-sw" disabled={!preview && (p.active || fnt || (trapped && !forceSwitch))} onClick={() => choose(preview ? `team ${i + 1}` : `switch ${i + 1}`)}
                         title={`${name} · ${abilityName(toId(p.baseAbility))}${p.item ? ` · ${itemName(p.item)}` : ""}`}>
@@ -159,9 +132,7 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
                 </div>
               </>
             )}
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-              <button type="button" className="btn btn-danger" onClick={onExit}>Rendirse</button>
-            </div>
+            {footer && <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", marginTop: 14 }}>{footer}</div>}
           </>
         )}
       </section>
@@ -173,5 +144,48 @@ export default function BattleView({ setup, playerName, difficulty, onExit, onRe
         </div>
       </section>
     </div>
+  );
+}
+
+export default function BattleView({ setup, playerName, difficulty, onExit, onRematch }: {
+  setup: BattleSetup; playerName: string; difficulty: Difficulty; onExit: () => void; onRematch: () => void;
+}) {
+  const [state, setState] = useState<BState>(initialState);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [sent, setSent] = useState(false);
+  const engine = useRef<Engine | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    startBattle(setup, playerName, difficulty, (chunk) => {
+      if (!alive) return;
+      setState((s) => reduce(s, chunk));
+      if (chunk.includes("|request|") || chunk.includes("|error|")) setSent(false);
+    }).then((e) => { if (alive) { engine.current = e; setLoading(false); } else e.stop(); })
+      .catch((e) => { console.error(e); if (alive) { setFailed(true); setLoading(false); } });
+    return () => { alive = false; engine.current?.stop(); };
+  }, [setup, playerName, difficulty]);
+
+  if (failed) return <section className="panel panel-pad"><p>No se ha podido empezar el combate.</p><button type="button" className="btn" onClick={onExit}>Volver</button></section>;
+
+  return (
+    <BattleBoard
+      state={state} request={state.request} canAct={!sent && state.winner === null && !loading}
+      waitingText={loading ? "Cargando el motor de combate…" : sent ? "Esperando a la IA…" : "Esperando…"}
+      onChoose={(c) => { setSent(true); engine.current?.choose(c); }}
+      notice={loading ? <p className="muted small" style={{ textAlign: "center" }}>Cargando el motor de combate…</p> : null}
+      finished={state.winner !== null ? (
+        <div style={{ textAlign: "center" }}>
+          <h2 style={{ margin: "4px 0 6px" }}>{state.winner === playerName ? "¡Has ganado! 🎉" : state.winner === "" ? "Empate" : "Ha ganado la IA"}</h2>
+          <p className="small muted">Combate terminado en {state.turn} turnos.</p>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+            <button type="button" className="btn btn-gold" onClick={onRematch}>Revancha</button>
+            <button type="button" className="btn" onClick={onExit}>Cambiar de equipo</button>
+          </div>
+        </div>
+      ) : undefined}
+      footer={<button type="button" className="btn btn-danger" onClick={onExit}>Rendirse</button>}
+    />
   );
 }

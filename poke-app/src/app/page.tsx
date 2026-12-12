@@ -19,7 +19,7 @@ const SECTIONS = [
   { href: "/retos", title: "Retos", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador para vuestras partidas.", ready: true },
   { href: "/hackroms", title: "Hackroms", text: "Los hackroms más jugados, con información y enlace a su página oficial.", ready: true },
   { href: "/equipos", title: "Teambuilder", text: "Monta equipos con movimientos, objetos, EVs y Teratipo. Importa y exporta en formato Showdown.", ready: true },
-  { href: "/combate", title: "Combate contra la IA", text: "Combate 6 contra 6 con el motor de Showdown contra la IA. Pronto, también entre miembros.", ready: true },
+  { href: "/combate", title: "Combates", text: "Combate con el motor de Showdown contra otros miembros o contra la IA, con tu equipo o al azar.", ready: true },
   { href: "/competitivo", title: "Competitivo", text: "Guía para empezar, tiers de Smogon, naturalezas, calculadora de estadísticas y sets en cada ficha.", ready: true },
 ];
 
