@@ -111,7 +111,7 @@ export default function Silhouettes({ species }: { species: Sp[] }) {
         );
       })}
 
-      <div className="cards-sm" style={{ alignItems: "start" }}>
+      <div className="cards-sm">
         <section className="panel panel-pad">
           <h2 className="section-title">Clasificación</h2>
           {board.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Aún nadie ha empezado.</p> : (

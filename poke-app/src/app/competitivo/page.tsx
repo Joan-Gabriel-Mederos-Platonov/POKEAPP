@@ -81,7 +81,7 @@ export default function CompetitivePage() {
           ))}
         </div>
 
-        <div className="cards" style={{ alignItems: "start", marginTop: 18 }}>
+        <div className="cards cards-3" style={{ marginTop: 18 }}>
           <section className="panel panel-pad">
             <h2 className="section-title">Roles del equipo</h2>
             {ROLES.map((r) => <div key={r.name} style={{ marginBottom: 10 }}><b>{r.name}</b><div className="small muted">{r.text}</div></div>)}
