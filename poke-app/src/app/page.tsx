@@ -19,6 +19,8 @@ const SECTIONS = [
   { href: "/retos", title: "Retos", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador para vuestras partidas.", ready: true },
   { href: "/hackroms", title: "Hackroms", text: "Los hackroms más jugados, con información y enlace a su página oficial.", ready: true },
   { href: "/equipos", title: "Teambuilder", text: "Monta equipos con movimientos, objetos, EVs y Teratipo. Importa y exporta en formato Showdown.", ready: true },
+  { href: "/trivia", title: "Trivia semanal", text: "Cinco preguntas nuevas cada lunes, un solo intento y clasificación del grupo.", ready: true },
+  { href: "/siluetas", title: "¿Quién es ese Pokémon?", text: "Adivina los 1025 Pokémon por su silueta. Tu progreso se guarda.", ready: true },
   { href: "/combate", title: "Combates", text: "Combate con el motor de Showdown contra otros miembros o contra la IA, con tu equipo o al azar.", ready: true },
   { href: "/competitivo", title: "Competitivo", text: "Guía para empezar, tiers de Smogon, naturalezas, calculadora de estadísticas y sets en cada ficha.", ready: true },
 ];
