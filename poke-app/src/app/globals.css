@@ -1533,3 +1533,35 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .foot-rule { position: relative; height: 1px; background: linear-gradient(90deg, transparent, var(--border-strong, var(--border)) 20%, var(--border-strong, var(--border)) 80%, transparent); }
 .foot-rule i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; background: var(--red-1); transform: translate(-50%, -50%) rotate(45deg); }
 @media (max-width: 860px) { .site-foot p { letter-spacing: .16em; font-size: .68rem; } }
+
+/* Calculadora de daño (prefijo dmg-) */
+.dmg-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dmg-row .input { flex: 1 1 180px; min-width: 0; }
+.dmg-load { margin-bottom: 16px; }
+.dmg-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.dmg-side { min-width: 0; }
+.dmg-pick { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.dmg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.dmg-grid label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dmg-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dmg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dmg-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.dmg-stat > span { grid-column: 1 / -1; }
+.dmg-stat .input { padding: 6px 8px; min-width: 0; }
+.dmg-up { color: var(--ok); } .dmg-down { color: var(--danger); }
+.dmg-boosts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dmg-boosts label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dmg-boosts .input { padding: 6px 4px; }
+.dmg-field { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.dmg-field label { display: flex; flex-direction: column; gap: 6px; }
+.dmg-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; }
+.dmg-chk { display: flex; gap: 6px; align-items: center; font-size: .88rem; cursor: pointer; }
+.dmg-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.dmg-res-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dmg-bar { position: relative; height: 10px; border-radius: 6px; background: var(--border); overflow: hidden; margin: 10px 0 6px; }
+.dmg-bar i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--red-1); }
+.dmg-bar i.max { background: color-mix(in srgb, var(--red-1) 45%, transparent); }
+.dmg-res-pct { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .9rem; }
+.dmg-mini { margin-top: 8px; padding: 4px 10px; font-size: .78rem; }
+@media (max-width: 900px) { .dmg-sides { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .dmg-moves { grid-template-columns: 1fr; } .dmg-stats { grid-template-columns: repeat(2, 1fr); } .dmg-boosts { grid-template-columns: repeat(3, 1fr); } }
