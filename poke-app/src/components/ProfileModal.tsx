@@ -5,7 +5,7 @@ import { prepareAvatar } from "@/lib/image-client";
 import { createPortal } from "react-dom";
 import { BIO_MAX, TAG_COLORS, TAG_MAX, type Profile } from "@/lib/profile";
 import { TYPES, spriteUrl } from "@/lib/pokemon";
-import { memberApi, type ApiResult } from "@/lib/client-api";
+import { dexApi, memberApi, type ApiResult } from "@/lib/client-api";
 
 type ActionResult = { ok: boolean; message: string };
 const toResult = (r: ApiResult): ActionResult => ({ ok: r.ok, message: (r.ok ? r.message : r.error) ?? "" });
@@ -13,9 +13,9 @@ const call = async (action: string, data: Record<string, unknown> = {}) => toRes
 import Avatar, { Tag } from "./Avatar";
 import PokemonPicker, { pokemonName } from "./PokemonPicker";
 
-type TabKey = "perfil" | "etiqueta" | "favoritos" | "cuenta";
+type TabKey = "perfil" | "logros" | "etiqueta" | "favoritos" | "cuenta";
 const TABS: { key: TabKey; label: string }[] = [
-  { key: "perfil", label: "Perfil" }, { key: "etiqueta", label: "Etiqueta" },
+  { key: "perfil", label: "Perfil" }, { key: "logros", label: "Logros" }, { key: "etiqueta", label: "Etiqueta" },
   { key: "favoritos", label: "Favoritos" }, { key: "cuenta", label: "Cuenta" },
 ];
 
@@ -43,6 +43,7 @@ export default function ProfileModal({ profile, onClose }: { profile: Profile; o
           ))}
         </div>
         {tab === "perfil" && <ProfileTab profile={profile} />}
+        {tab === "logros" && <AchievementsTab />}
         {tab === "etiqueta" && <TagTab profile={profile} />}
         {tab === "favoritos" && <FavoritesTab profile={profile} />}
         {tab === "cuenta" && <AccountTab />}
@@ -237,5 +238,48 @@ function AccountTab() {
         <button type="button" className="btn-link" onClick={() => start(async () => { await memberApi("logout"); window.location.href = "/acceso"; })}>Cerrar sesión</button>
       </div>
     </form>
+  );
+}
+
+type AchView = { id: string; name: string; desc: string; icon: string; group: string; goal: number; value: number; done: boolean; pending: boolean };
+
+function AchievementsTab() {
+  const [list, setList] = useState<AchView[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let alive = true;
+    dexApi<{ achievements: AchView[] }>("achievements").then((r) => {
+      if (!alive) return;
+      if (r.ok && r.achievements) setList(r.achievements); else setError(r.error ?? "No se pudieron cargar los logros.");
+    });
+    return () => { alive = false; };
+  }, []);
+  if (error) return <p className="error">{error}</p>;
+  if (!list) return <p className="muted">Cargando logros…</p>;
+  const groups = [...new Set(list.map((a) => a.group))];
+  return (
+    <div>
+      <div className="ach-head"><b>{list.filter((a) => a.done).length} de {list.length} logros</b><span className="small muted">Se calculan solos con lo que haces en la web.</span></div>
+      {groups.map((g) => (
+        <section key={g}>
+          <h3 className="ach-group">{g}</h3>
+          <div className="ach-grid">
+            {list.filter((a) => a.group === g).map((a) => (
+              <div key={a.id} className={`ach ${a.done ? "done" : ""} ${a.pending ? "pending" : ""}`} title={a.desc}>
+                <span className="ach-icon" aria-hidden="true">{a.icon}</span>
+                <b>{a.name}</b>
+                <small>{a.pending ? "Próximamente" : a.done ? "¡Conseguido!" : a.desc}</small>
+                {!a.pending && !a.done && (
+                  <>
+                    <div className="dexbar-track"><i className="caught" style={{ width: `${(a.value / a.goal) * 100}%` }} /></div>
+                    <small>{a.value}/{a.goal}</small>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }

@@ -22,13 +22,14 @@ const TABLES: [string, string, string][] = [
   ["teams", "created_at", "id"],
   ["trivia_answers", "created_at", "member_id,week"],
   ["guess_progress", "updated_at", "member_id"],
+  ["dex_progress", "updated_at", "member_id"],
   ["team_shares", "created_at", "id"],
   ["team_votes", "created_at", "share_id,member_id"],
   ["events", "created_at", "id"],
   ["event_rsvps", "created_at", "event_id,member_id"],
 ];
 // Tablas que pueden no existir todavía si aún no se ha ejecutado su SQL: se saltan sin error.
-const OPTIONAL = new Set(["nuz_rooms", "nuz_players", "nuz_mons", "nuz_events", "teams", "trivia_answers", "guess_progress", "team_shares", "team_votes", "events", "event_rsvps"]);
+const OPTIONAL = new Set(["nuz_rooms", "nuz_players", "nuz_mons", "nuz_events", "teams", "trivia_answers", "guess_progress", "dex_progress", "team_shares", "team_votes", "events", "event_rsvps"]);
 
 export type BackupFile = { name: string; created_at: string; bytes: number };
 export type BackupData = { app: "poke-kbt"; version: 1; created_at: string; tables: Record<string, Record<string, unknown>[]> };

@@ -5,6 +5,7 @@ import { getPokemon, neighbours } from "@/lib/pokedex-server";
 import { GENERATIONS, STAT_LABEL, TYPE_COLOR, artworkUrl, defensiveProfile, formatMultiplier, padDex, spriteUrl, type PokemonDetail } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
 import Learnset from "@/components/Learnset";
+import DexMark from "@/components/DexMark";
 import { getLearnset, getMove } from "@/lib/moves-server";
 import type { Move } from "@/lib/moves";
 import { getSets, getTier } from "@/lib/competitive-server";
@@ -147,6 +148,7 @@ export default async function PokemonPage({ params }: Params) {
             {p.mythical && <span className="pill teal">Singular</span>}
             {p.mega && <span className="pill teal">Megaevolución</span>}
           </div>
+          <DexMark dex={p.dex} />
           {p.description && <p style={{ fontStyle: "italic", maxWidth: 520, margin: 0 }}>“{p.description}”</p>}
           <div className="facts">
             <div className="fact"><span>Altura</span><b>{p.height.toLocaleString("es")} m</b></div>
