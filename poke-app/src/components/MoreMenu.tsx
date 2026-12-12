@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_KEY, adminApi } from "@/lib/client-api";
 import { GROUPS, SECTIONS } from "@/lib/sections";
+import { WALKER_EVENT, WALKER_KEY, walkerEnabled } from "./Walker";
 
 const MENU = GROUPS.map((g) => ({ ...g, items: SECTIONS.filter((s) => s.group === g.id && s.place !== "bar") })).filter((g) => g.items.length);
 
@@ -19,10 +20,18 @@ export default function MoreMenu() {
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [howto, setHowto] = useState(false);
   const [standalone, setStandalone] = useState(false);
+  const [walker, setWalker] = useState(true);
+  function toggleWalker() {
+    const next = !walker;
+    setWalker(next);
+    try { localStorage.setItem(WALKER_KEY, next ? "on" : "off"); } catch {}
+    window.dispatchEvent(new Event(WALKER_EVENT));
+  }
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setStandalone(window.matchMedia("(display-mode: standalone)").matches);
+    setWalker(walkerEnabled());
     const onInstall = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
     window.addEventListener("beforeinstallprompt", onInstall);
     return () => window.removeEventListener("beforeinstallprompt", onInstall);
@@ -71,6 +80,7 @@ export default function MoreMenu() {
           ) : (
             <Link href="/admin" className="more-item" role="menuitem" onClick={() => setOpen(false)}>⚙ Abrir gestión</Link>
           )}
+          <button className="more-item" role="menuitem" onClick={toggleWalker} aria-pressed={walker}>{walker ? "☑" : "☐"} Pokémon paseando</button>
           <Link href="/creditos" className="more-item" role="menuitem" onClick={() => setOpen(false)}>♡ Créditos</Link>
           {!standalone && <hr />}
           {!standalone && <button className="more-item" role="menuitem" onClick={async () => {

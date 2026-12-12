@@ -892,3 +892,41 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 @keyframes floaty { 50% { transform: translateY(-8px); } }
 @media (max-width: 860px) { .home-head { padding: 20px 16px; } }
 @media (prefers-reduced-motion: reduce) { .daily-art { animation: none; } }
+
+/* Pokémon paseando por la parte baja (Walker.tsx) */
+.walker-lane { position: fixed; left: 0; right: 0; height: 0; z-index: 40; pointer-events: none; overflow: visible; }
+.walker { position: absolute; bottom: 0; left: 0; will-change: transform; animation-timing-function: linear; animation-fill-mode: both; }
+.walker-r { animation-name: walker-right; }
+.walker-l { animation-name: walker-left; }
+.walker-img { display: block; max-height: 90px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 4px 3px rgba(0,0,0,.35)); transform-origin: 50% 100%; animation: walker-bob .5s ease-in-out infinite; }
+.walker-img.flip { transform: scaleX(-1); }
+@keyframes walker-right { from { transform: translateX(-140px); } to { transform: translateX(calc(100vw + 20px)); } }
+@keyframes walker-left { from { transform: translateX(calc(100vw + 20px)); } to { transform: translateX(-140px); } }
+@keyframes walker-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media print { .walker-lane { display: none; } }
+
+/* Salas de Nuzlocke: dos columnas alineadas */
+.nuz-lobby { align-items: stretch; }
+.nuz-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.nuz-create { position: static; align-self: start; }
+.nuz-create .form-grid { gap: 10px; }
+.rules-box summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 6px 0; }
+.rules-box textarea { margin-top: 6px; max-height: 190px; }
+.nuz-main .room-section { margin: 0; }
+.nuz-main .room-section .cards-sm { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
+/* Competitivo interactivo */
+.comp-bar { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: .85rem; }
+.comp-bar .lbl { width: 84px; color: var(--muted); font-size: .78rem; }
+.comp-bar .val { width: 38px; text-align: right; font-family: var(--font-mono); font-weight: 700; }
+.comp-bar .track { flex: 1; height: 10px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.comp-bar .fill { height: 100%; border-radius: 6px; transition: width .25s; }
+.comp-bar .diff { width: 44px; font-family: var(--font-mono); font-size: .78rem; }
+.comp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.team-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.mult { display: inline-block; min-width: 30px; text-align: center; padding: 2px 5px; border-radius: 6px; font-family: var(--font-mono); font-size: .78rem; font-weight: 700; background: var(--panel-2); color: var(--muted); }
+.mult.w4 { background: #c0392b; color: #fff; } .mult.w2 { background: #e8743b; color: #fff; }
+.mult.r { background: #2a9d6f; color: #fff; } .mult.i { background: #3b4a6b; color: #fff; }
+.tip { border-bottom: 1px dotted var(--muted); cursor: help; position: relative; }
+.glos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .comp-two { grid-template-columns: 1fr; } }
