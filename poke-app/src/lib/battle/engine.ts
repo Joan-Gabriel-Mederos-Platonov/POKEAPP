@@ -2,17 +2,18 @@
 // Combate contra la IA en el navegador con el motor de Pokémon Showdown (@pkmn/sim, licencia MIT).
 // El jugador es p1; la IA es p2 y decide leyendo el estado real del combate.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { genRandomTeam } from "./genteam";
 
 export type Difficulty = "easy" | "normal" | "hard";
 /** Opciones del rival: nº de Pokémon (0 = igual que el tuyo / 6) y nivel (0 = el de Random Battle / 100). */
-export type AiOptions = { size?: number; level?: number };
+export type AiOptions = { size?: number; level?: number; gen?: number };
 export type BattleSetup = ({ mode: "random" } | { mode: "team"; team: string }) & AiOptions;
 export type Engine = { choose: (choice: string) => void; stop: () => void };
 
 const AI_NAME = "IA de Poke KBT";
 
 export async function startBattle(setup: BattleSetup, playerName: string, difficulty: Difficulty, onChunk: (chunk: string) => void): Promise<Engine> {
-  const { BattleStreams, Teams } = await import("@pkmn/sim");
+  const { BattleStreams, Teams, Dex } = await import("@pkmn/sim");
   const { TeamGenerators } = await import("@pkmn/randoms");
   Teams.setGeneratorFactory(TeamGenerators);
 
@@ -26,15 +27,15 @@ export async function startBattle(setup: BattleSetup, playerName: string, diffic
     format = "gen9customgame";
     const mine = Teams.import(setup.team);
     if (!mine?.length) throw new Error("Equipo vacío");
-    const ai = Teams.generate("gen9randombattle");
+    const ai = setup.gen ? genRandomTeam(Teams, Dex, setup.gen, clampSize(setup.size || mine.length)) : Teams.generate("gen9randombattle");
     for (const s of ai) s.level = setup.level || 100;
     p1 = { ...p1, team: Teams.pack(mine) };
     p2 = { ...p2, team: Teams.pack(ai.slice(0, clampSize(setup.size || mine.length))) };
-  } else if ((setup.size && setup.size < 6) || setup.level) {
+  } else if ((setup.size && setup.size < 6) || setup.level || setup.gen) {
     // Random Battle con menos Pokémon o con otro nivel: ambos equipos se generan al azar y se recortan
     format = "gen9customgame";
     const size = clampSize(setup.size || 6);
-    const mk = () => { const t = Teams.generate("gen9randombattle").slice(0, size); if (setup.level) for (const s of t) s.level = setup.level; return Teams.pack(t); };
+    const mk = () => { const t = setup.gen ? genRandomTeam(Teams, Dex, setup.gen, size) : Teams.generate("gen9randombattle").slice(0, size); if (setup.level) for (const s of t) s.level = setup.level; return Teams.pack(t); };
     p1 = { ...p1, team: mk() };
     p2 = { ...p2, team: mk() };
   }

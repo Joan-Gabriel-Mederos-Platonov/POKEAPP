@@ -1,5 +1,6 @@
 // Poke KBT · src/lib/pvp.ts
 // Tipos compartidos de los combates entre miembros.
+import { genLabel, splitFormat } from "@/lib/gens";
 export type BattleStatus = "waiting" | "active" | "finished" | "cancelled";
 export type BattleSummary = {
   id: string; code: string; format: string; status: BattleStatus; turn: number; updated_at: string; created_at: string;
@@ -19,6 +20,10 @@ export const PVP_FORMATS = [
   { id: "gen9anythinggoes", name: "Anything Goes (9ª gen) con tu equipo", team: true },
   { id: "gen9customgame", name: "Libre (sin reglas) con tu equipo", team: true },
 ];
-export const pvpFormatName = (id: string) => PVP_FORMATS.find((f) => f.id === id)?.name.replace(/ \(equipos al azar\)| con tu equipo/, "") ?? id;
+export const pvpFormatName = (full: string) => {
+  const { base, gen } = splitFormat(full);
+  const name = PVP_FORMATS.find((f) => f.id === base)?.name.replace(/ \(equipos al azar\)| con tu equipo/, "") ?? base;
+  return gen ? `${name} · solo ${genLabel(gen)}` : name;
+};
 export const PVP_POLL_MS = 2500;
 export const CLAIM_AFTER_MS = 3 * 60 * 1000;

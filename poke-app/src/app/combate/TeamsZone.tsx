@@ -63,7 +63,7 @@ export default function TeamsZone({ onFight }: { onFight: (teamId: string) => vo
             <article key={t.id} className="card team-card">
               <div><b>{t.name}</b> <span className="small muted">· {formatName(t.format)}</span></div>
               <TeamSprites data={t.data} size={48} />
-              <span className={`pill ${bad.length ? "bad" : "teal"}`} title={bad.join(" ")}>{bad.length ? `✗ ${bad[0]}` : "✓ Equipo legal para combatir"}</span>
+              <span className={`pill ${bad.length ? "bad" : "teal"}`} title={bad.join(" ")}>{bad.length ? bad[0] : "Equipo legal para combatir"}</span>
               {bad.length > 1 && <span className="small muted">+{bad.length - 1} {bad.length === 2 ? "problema más" : "problemas más"}</span>}
               <div className="chips" style={{ marginTop: "auto" }}>
                 <button type="button" className="btn btn-gold" disabled={bad.length > 0} onClick={() => onFight(t.id)}>Combatir</button>
