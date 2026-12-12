@@ -1,30 +1,50 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/profile";
 import { DiscordIcon, FullscreenIcon, MoonIcon, SunIcon, UserIcon } from "./Icons";
 import dynamic from "next/dynamic";
 import MoreMenu from "./MoreMenu";
+import { SECTIONS } from "@/lib/sections";
 const ProfileModal = dynamic(() => import("./ProfileModal"), { ssr: false });
 
 export const DISCORD_URL = "https://discord.gg/vsCp3BtNPj";
 
-const NAV = [
-  { href: "/", label: "Inicio" },
-  { href: "/pokedex", label: "Pokédex" },
-  { href: "/regiones", label: "Regiones" },
-  { href: "/movimientos", label: "Movimientos" },
-  { href: "/objetos", label: "Objetos" },
-  { href: "/estados", label: "Estados" },
-  { href: "/tipos", label: "Tipos" },
-];
+// Inicio + todas las secciones. Las de «wide» solo salen en pantallas muy anchas y las de «more» solo en el móvil
+// (en escritorio están en el menú «Más»). En el móvil la fila de enlaces se desplaza de lado.
+const NAV = [{ href: "/", label: "Inicio", place: "bar" as const }, ...SECTIONS.map((s) => ({ href: s.href, label: s.label, place: s.place }))];
 
 export default function Header({ profile }: { profile: Profile | null }) {
   const pathname = usePathname();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [fullscreen, setFullscreen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+
+  // Barra de progreso de lectura (sin re-render: se cambia el estilo directamente)
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${p})`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [pathname]);
+
+  // En el móvil, deja visible el enlace de la sección actual dentro de la fila desplazable
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>("a.active");
+    const nav = navRef.current;
+    if (el && nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: el.offsetLeft - nav.clientWidth / 2 + el.clientWidth / 2 });
+  }, [pathname]);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
@@ -54,9 +74,9 @@ export default function Header({ profile }: { profile: Profile | null }) {
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-text">Poke <em>KBT</em></span>
         </Link>
-        <nav className="nav">
+        <nav className="nav" ref={navRef} aria-label="Secciones">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={isActive(n.href) ? "active" : ""}>{n.label}</Link>
+            <Link key={n.href} href={n.href} className={`nav-${n.place}${isActive(n.href) ? " active" : ""}`} aria-current={isActive(n.href) ? "page" : undefined}>{n.label}</Link>
           ))}
         </nav>
         <MoreMenu />
@@ -73,6 +93,7 @@ export default function Header({ profile }: { profile: Profile | null }) {
           <button className={`icon-btn ${fullscreen ? "active" : ""}`} onClick={toggleFullscreen} title="Pantalla completa" aria-label="Pantalla completa"><FullscreenIcon /></button>
         </div>
       </div>
+      <div className="read-progress" aria-hidden="true"><div ref={progressRef} /></div>
       {profile && profileOpen && <ProfileModal profile={profile} onClose={() => setProfileOpen(false)} />}
     </header>
   );

@@ -33,13 +33,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <a href="#contenido" className="skip-link">Saltar al contenido</a>
         {adminView && flags.maintenance && (
           <div className="admin-bar" role="status">
             La web está cerrada al público. <Link href="/admin">Gestionarla</Link>
           </div>
         )}
         {access === "ok" && <Header profile={member} />}
-        {children}
+        <div id="contenido" tabIndex={-1}>{children}</div>
         <PwaSetup />
       </body>
     </html>

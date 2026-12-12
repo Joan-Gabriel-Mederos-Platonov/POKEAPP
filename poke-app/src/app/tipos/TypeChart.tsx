@@ -72,7 +72,7 @@ export default function TypeChart() {
         </table>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginTop: 18 }}>
+      <div className="cards" style={{ marginTop: 18 }}>
         <section className="panel panel-pad">
           <h2 className="section-title">Calculadora defensiva</h2>
           <p className="muted small" style={{ marginTop: 0 }}>Elige uno o dos tipos para ver qué le afecta a un Pokémon así.</p>

@@ -34,9 +34,9 @@ export default function ProfileModal({ profile, onClose }: { profile: Profile; o
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal panel" role="dialog" aria-modal="true" aria-label="Tu cuenta">
+      <div className="modal panel member-modal" role="dialog" aria-modal="true" aria-label="Tu cuenta">
         <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
-        <h2 style={{ marginBottom: 16, color: "var(--text)" }}>Hola, {profile.display_name}</h2>
+        <h2 className="modal-title">Hola, {profile.display_name}</h2>
         <div className="tabs">
           {TABS.map((t) => (
             <button key={t.key} className={`tab ${tab === t.key ? "active" : ""}`} onClick={() => setTab(t.key)}>{t.label}</button>
@@ -69,10 +69,10 @@ function ProfileTab({ profile }: { profile: Profile }) {
 
   return (
     <div>
-      <div className="panel panel-pad" style={{ textAlign: "center", background: "var(--panel-2)", marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><Avatar profile={preview} size={96} /></div>
+      <div className="panel pm-box" style={{ textAlign: "center" }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}><Avatar profile={preview} size={80} /></div>
         <h3 style={{ color: "var(--text)" }}>Foto de perfil</h3>
-        <p className="muted small" style={{ margin: "6px 0 14px" }}>
+        <p className="muted small" style={{ margin: "4px 0 12px" }}>
           Se ve en tu ficha, en las salas y en los combates. Si no eliges ninguna, se usa tu Pokémon favorito.
         </p>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => {
@@ -90,12 +90,12 @@ function ProfileTab({ profile }: { profile: Profile }) {
             }
           });
         }} />
-        <div className="row" style={{ marginBottom: 10 }}>
+        <div className="pm-avatar-actions">
           <button className="btn" disabled={pending} onClick={() => fileRef.current?.click()}>{pending ? "Subiendo…" : "Subir imagen"}</button>
-          <PokemonPicker value={avatarPokemon} onChange={(id) => { setAvatarPokemon(id); }} placeholder="Elegir Pokémon…" />
+          <button className="btn" disabled={pending} onClick={() => { setAvatarPokemon(null); setAvatarV(null); run(() => call("remove_avatar")); }}>Quitar</button>
         </div>
-        {avatarV ? <p className="muted small" style={{ marginTop: 0 }}>Tienes una foto subida: tiene prioridad sobre el Pokémon. Quítala para usar el Pokémon.</p> : null}
-        <button className="btn btn-block" disabled={pending} onClick={() => { setAvatarPokemon(null); setAvatarV(null); run(() => call("remove_avatar")); }}>Quitar</button>
+        <PokemonPicker value={avatarPokemon} onChange={(id) => { setAvatarPokemon(id); }} placeholder="O elige un Pokémon…" />
+        {avatarV ? <p className="muted small" style={{ margin: "8px 0 0" }}>Tienes una foto subida: tiene prioridad sobre el Pokémon. Quítala para usar el Pokémon.</p> : null}
       </div>
 
       <div className="field">
@@ -106,18 +106,18 @@ function ProfileTab({ profile }: { profile: Profile }) {
         <label>Tu frase ({phrase.length}/{BIO_MAX})</label>
         <input className="input" value={phrase} maxLength={BIO_MAX} onChange={(e) => setPhrase(e.target.value)} placeholder="Algo que te represente" />
       </div>
-      <div className="row">
+      <div className="pm-two">
         <div className="field">
           <label>Pokémon favorito</label>
           <PokemonPicker value={favPokemon} onChange={setFavPokemon} />
         </div>
-      </div>
-      <div className="field">
-        <label>Tipo favorito</label>
-        <select className="input" value={favType} onChange={(e) => setFavType(e.target.value)}>
-          <option value="">Sin elegir</option>
-          {TYPES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        <div className="field">
+          <label>Tipo favorito</label>
+          <select className="input" value={favType} onChange={(e) => setFavType(e.target.value)}>
+            <option value="">Sin elegir</option>
+            {TYPES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </div>
       </div>
       <Feedback result={result} />
       <button className="btn btn-gold btn-block" disabled={pending} onClick={() => run(() => call("profile", {
@@ -139,7 +139,7 @@ function TagTab({ profile }: { profile: Profile }) {
 
   return (
     <div>
-      <div className="panel panel-pad" style={{ background: "var(--panel-2)", marginBottom: 16, padding: "14px 16px" }}>
+      <div className="panel pm-box">
         <b>{profile.display_name}</b> <Tag text={text.toUpperCase() || null} color={color} />
       </div>
       <div className="field">

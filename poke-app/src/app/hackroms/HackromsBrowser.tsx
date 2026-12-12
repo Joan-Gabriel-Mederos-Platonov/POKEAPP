@@ -18,7 +18,7 @@ export default function HackromsBrowser({ list }: { list: Hackrom[] }) {
           <input type="checkbox" checked={nuz} onChange={() => setNuz(!nuz)} /> Buenos para Nuzlocke
         </label>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", alignItems: "start" }}>
+      <div className="cards" style={{ alignItems: "start" }}>
         {shown.map((h) => (
           <article key={h.id} className="card hack-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}

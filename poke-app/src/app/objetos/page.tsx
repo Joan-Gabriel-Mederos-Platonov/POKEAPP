@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/components/PageHeader";
 import ItemsBrowser from "./ItemsBrowser";
 
 export const metadata: Metadata = { title: "Objetos" };
@@ -6,8 +7,7 @@ export const metadata: Metadata = { title: "Objetos" };
 export default function ItemsPage() {
   return (
     <main className="container">
-      <div className="label">Enciclopedia</div>
-      <h1 style={{ margin: "6px 0 18px" }}>Objetos</h1>
+      <PageHeader group="Enciclopedia" title="Objetos">Objetos equipables, bayas, Poké Balls, megapiedras y medicinas, con lo que hace cada uno.</PageHeader>
       <ItemsBrowser />
     </main>
   );

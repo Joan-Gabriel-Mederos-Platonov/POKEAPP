@@ -49,7 +49,7 @@ export default function ItemsBrowser() {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+      <div className="cards">
         {results.slice(0, limit).map((i) => (
           <article key={i.id} className="card item-card">
             <div className="item-icon">

@@ -93,7 +93,7 @@ export default function PvpLobby() {
         </section>
       )}
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+      <div className="cards" style={{ alignItems: "start" }}>
         <section className="panel panel-pad">
           <h2 className="section-title">Crear un reto</h2>
           <label className="pvp-field"><span className="label">Formato</span>

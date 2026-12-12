@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
 import { STATUS, TERRAIN, VOLATILE, WEATHER, type Condition } from "@/lib/conditions";
 import { getMove } from "@/lib/moves-server";
@@ -38,17 +39,15 @@ const SECTIONS = [
 export default function ConditionsPage() {
   return (
     <main className="container">
-      <div className="label">Enciclopedia</div>
-      <h1 style={{ margin: "6px 0 8px" }}>Estados, climas y campos</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Cómo funcionan en la 9ª generación (Escarlata y Púrpura y Showdown).</p>
-      <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0 26px" }}>
+      <PageHeader group="Enciclopedia" title="Estados, climas y campos">Cómo funcionan en la 9ª generación (Escarlata y Púrpura y Showdown).</PageHeader>
+      <nav className="jump-nav" aria-label="Ir a">
         {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`} className="chip">{s.title}</a>)}
       </nav>
       {SECTIONS.map((s) => (
-        <section key={s.id} id={s.id} style={{ marginBottom: 34, scrollMarginTop: 80 }}>
-          <h2 className="section-title" style={{ marginBottom: 4 }}>{s.title}</h2>
-          <p className="muted small" style={{ marginTop: 0, marginBottom: 14 }}>{s.text}</p>
-          <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))", alignItems: "start" }}>
+        <section key={s.id} id={s.id} className="block">
+          <h2 className="block-title">{s.title}</h2>
+          <p className="block-lead">{s.text}</p>
+          <div className="cards" style={{ alignItems: "start" }}>
             {s.list.map((c) => <Card key={c.id} c={c} />)}
           </div>
         </section>

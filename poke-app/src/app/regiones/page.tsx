@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
 import { REGIONS } from "@/lib/regions";
 import { regionalCount } from "@/lib/regions-server";
@@ -9,10 +10,8 @@ export const metadata: Metadata = { title: "Regiones" };
 export default function RegionsPage() {
   return (
     <main className="container">
-      <div className="label">Mundo Pokémon</div>
-      <h1 style={{ margin: "6px 0 8px" }}>Regiones</h1>
-      <p className="muted" style={{ marginTop: 0, marginBottom: 22 }}>De Kanto a Paldea: mapa, gimnasios, Alto Mando, iniciales, legendarios y la Pokédex de cada región.</p>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+      <PageHeader group="Enciclopedia" title="Regiones">De Kanto a Paldea: mapa, gimnasios, Alto Mando, iniciales, legendarios y la Pokédex de cada región.</PageHeader>
+      <div className="cards">
         {REGIONS.map((r) => (
           <Link key={r.slug} href={`/regiones/${r.slug}`} className="card region-card" style={{ "--r1": r.color, "--r2": r.color2 } as React.CSSProperties}>
             <RegionMap region={r} mini />

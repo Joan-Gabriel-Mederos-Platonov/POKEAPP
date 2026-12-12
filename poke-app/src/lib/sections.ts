@@ -1,0 +1,34 @@
+// Poke KBT · src/lib/sections.ts
+// Lista única de secciones de la web: la usan la barra superior, el menú «Más» y la portada.
+// Añadir una sección = una línea aquí (y su página en src/app).
+export type SectionGroup = "enciclopedia" | "jugar" | "comunidad";
+export type Section = {
+  id: string; href: string; label: string; title: string; text: string; group: SectionGroup;
+  // bar: siempre en la barra · wide: en la barra solo en pantallas muy anchas · more: en el menú «Más»
+  place: "bar" | "wide" | "more";
+};
+
+export const GROUPS: { id: SectionGroup; title: string; text: string }[] = [
+  { id: "enciclopedia", title: "Enciclopedia", text: "Todo lo que necesitas consultar: Pokémon, regiones, tipos, movimientos, objetos y estados." },
+  { id: "jugar", title: "Jugar", text: "Monta equipos, combate, juega retos y salas de Nuzlocke con el grupo." },
+  { id: "comunidad", title: "Comunidad", text: "Juegos semanales, clasificaciones y los miembros del equipo KBT." },
+];
+
+export const SECTIONS: Section[] = [
+  { id: "pokedex", href: "/pokedex", label: "Pokédex", title: "Pokédex", group: "enciclopedia", place: "bar", text: "Todos los Pokémon de la 1ª a la 9ª generación, con formas regionales y megas." },
+  { id: "regiones", href: "/regiones", label: "Regiones", title: "Regiones", group: "enciclopedia", place: "bar", text: "Mapa, gimnasios, Alto Mando, iniciales y Pokédex de cada región." },
+  { id: "tipos", href: "/tipos", label: "Tipos", title: "Tabla de tipos", group: "enciclopedia", place: "bar", text: "Eficacias, debilidades e inmunidades, con calculadora de doble tipo." },
+  { id: "movimientos", href: "/movimientos", label: "Movimientos", title: "Movimientos", group: "enciclopedia", place: "wide", text: "Potencia, precisión, categoría, efecto y quién aprende cada movimiento." },
+  { id: "objetos", href: "/objetos", label: "Objetos", title: "Objetos", group: "enciclopedia", place: "wide", text: "Objetos equipables, bayas, Poké Balls, megapiedras y medicinas." },
+  { id: "estados", href: "/estados", label: "Estados", title: "Estados, climas y campos", group: "enciclopedia", place: "more", text: "Quemadura, parálisis, sueño… y cómo funcionan el clima y los campos." },
+  { id: "combate", href: "/combate", label: "Combates", title: "Combates", group: "jugar", place: "bar", text: "Motor de Showdown contra otros miembros o contra la IA." },
+  { id: "equipos", href: "/equipos", label: "Teambuilder", title: "Teambuilder", group: "jugar", place: "bar", text: "Equipos con movimientos, objetos, EVs y Teratipo, en formato Showdown." },
+  { id: "competitivo", href: "/competitivo", label: "Competitivo", title: "Competitivo", group: "jugar", place: "more", text: "Guía, tiers de Smogon, naturalezas y calculadora de estadísticas." },
+  { id: "nuzlocke", href: "/nuzlocke", label: "Nuzlocke", title: "Salas de Nuzlocke", group: "jugar", place: "more", text: "Crea una sala y seguid en directo equipos, vidas, medallas y muertes." },
+  { id: "retos", href: "/retos", label: "Retos", title: "Retos", group: "jugar", place: "more", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador." },
+  { id: "hackroms", href: "/hackroms", label: "Hackroms", title: "Hackroms", group: "jugar", place: "more", text: "Los hackroms más jugados, con información y enlace a su página oficial." },
+  { id: "trivia", href: "/trivia", label: "Trivia", title: "Trivia semanal", group: "comunidad", place: "bar", text: "Cinco preguntas nuevas cada lunes, un solo intento y clasificación." },
+  { id: "siluetas", href: "/siluetas", label: "Siluetas", title: "¿Quién es ese Pokémon?", group: "comunidad", place: "more", text: "Adivina los 1025 Pokémon por su silueta. Tu progreso se guarda." },
+];
+
+export const sectionsOf = (g: SectionGroup) => SECTIONS.filter((s) => s.group === g);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageHeader from "@/components/PageHeader";
 import { getMember } from "@/lib/auth";
 import CombatHub from "./CombatHub";
 
@@ -9,9 +10,7 @@ export default async function BattlePage({ searchParams }: { searchParams: Promi
   const { team, modo } = await searchParams;
   return (
     <main className="container">
-      <div className="label">Motor de Pokémon Showdown</div>
-      <h1 style={{ margin: "6px 0 8px" }}>Combates</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Combates individuales con las reglas reales de Showdown, contra la IA o contra otros miembros del grupo.</p>
+      <PageHeader group="Jugar" title="Combates">Combates individuales con las reglas reales de Showdown, contra la IA o contra otros miembros del grupo.</PageHeader>
       <CombatHub playerName={me?.display_name || "Entrenador"} initialTeam={team ?? ""} initialTab={modo === "miembros" ? "pvp" : "ai"} />
     </main>
   );
