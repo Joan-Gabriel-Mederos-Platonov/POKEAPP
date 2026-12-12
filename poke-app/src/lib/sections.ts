@@ -23,6 +23,7 @@ export const SECTIONS: Section[] = [
   { id: "estados", href: "/estados", label: "Estados", title: "Estados, climas y campos", group: "enciclopedia", place: "more", text: "Quemadura, parálisis, sueño… y cómo funcionan el clima y los campos." },
   { id: "combate", href: "/combate", label: "Combates", title: "Combates", group: "jugar", place: "bar", text: "Motor de Showdown contra otros miembros o contra la IA." },
   { id: "equipos", href: "/equipos", label: "Teambuilder", title: "Teambuilder", group: "jugar", place: "bar", text: "Equipos con movimientos, objetos, EVs y Teratipo, en formato Showdown." },
+  { id: "torneos", href: "/torneos", label: "Torneos", title: "Torneos", group: "jugar", place: "more", text: "Eliminatorias entre miembros con cuadro, usando los combates PvP." },
   { id: "competitivo", href: "/competitivo", label: "Competitivo", title: "Competitivo", group: "jugar", place: "more", text: "Guía, tiers de Smogon, naturalezas y calculadora de estadísticas." },
   { id: "nuzlocke", href: "/nuzlocke", label: "Nuzlocke", title: "Salas de Nuzlocke", group: "jugar", place: "more", text: "Crea una sala y seguid en directo equipos, vidas, medallas y muertes." },
   { id: "retos", href: "/retos", label: "Retos", title: "Retos", group: "jugar", place: "more", text: "Nuzlocke, Soul Link, Monotipo, Genlocke… con sus reglas y un generador." },
@@ -30,6 +31,7 @@ export const SECTIONS: Section[] = [
   { id: "compartidos", href: "/equipos/compartidos", label: "Equipos compartidos", title: "Equipos compartidos", group: "comunidad", place: "more", text: "Publica tus equipos, vota los mejores y copia los de otros miembros." },
   { id: "calendario", href: "/calendario", label: "Calendario", title: "Calendario del grupo", group: "comunidad", place: "more", text: "Quedadas, torneos y retos con fecha, asistentes y aviso por Discord." },
   { id: "trivia", href: "/trivia", label: "Trivia", title: "Trivia semanal", group: "comunidad", place: "bar", text: "Cinco preguntas nuevas cada lunes, un solo intento y clasificación." },
+  { id: "ranking", href: "/ranking", label: "Ranking", title: "Ranking de combates", group: "comunidad", place: "more", text: "Victorias, derrotas, rachas y Pokémon más usados de cada miembro." },
   { id: "siluetas", href: "/siluetas", label: "Siluetas", title: "¿Quién es ese Pokémon?", group: "comunidad", place: "more", text: "Adivina los 1025 Pokémon por su silueta. Tu progreso se guarda." },
 ];
 

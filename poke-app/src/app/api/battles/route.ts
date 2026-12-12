@@ -9,6 +9,7 @@ import { splitFormat, teamGenProblems } from "@/lib/gens";
 import { CLAIM_AFTER_MS, PVP_FORMATS, type BattleSummary, type BattleView } from "@/lib/pvp";
 import { importTeam, teamProblems } from "@/lib/teams";
 import { INDEX } from "@/lib/pokedex-server";
+import { canJoinMatch, linkBattle, matchForCreate, onBattleFinished, unlinkBattle } from "@/lib/tournaments";
 import { chooseSim, forfeitSim, startSim, validateTeam, type SideId, type SimOut } from "@/lib/battle/server-sim";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ const NAME = new Map(INDEX.map((p) => [p.id, p.name]));
 type Row = {
   id: string; code: string; format: string; status: string; p1_id: string; p2_id: string | null; p1_team: string; p2_team: string;
   input_log: string; log_p1: string; log_p2: string; req_p1: string | null; req_p2: string | null; winner_id: string | null;
-  turn: number; seq: number; created_at: string; updated_at: string;
+  turn: number; seq: number; match_id: string | null; created_at: string; updated_at: string;
 };
 
 async function names(ids: string[]) {
@@ -141,15 +142,27 @@ export async function POST(req: Request) {
     }
 
     if (action === "create") {
-      const format = String(body.format ?? "");
+      let format = String(body.format ?? "");
+      const matchId = uuid(body.match_id) ? body.match_id : null;
+      if (matchId) { // combate de un torneo: el formato lo manda el torneo
+        const [f, mErr] = await matchForCreate(matchId, me.id);
+        if (mErr) return fail(mErr);
+        format = f;
+      }
       const [team, err] = await pickTeam(me.id, format, body.team_id);
       if (err) return fail(err);
       const { count, error: cErr } = await db().from("battles").select("id", { count: "exact", head: true }).eq("p1_id", me.id).eq("status", "waiting");
       if (cErr) throw cErr;
       if ((count ?? 0) >= 3) return fail("Ya tienes 3 retos esperando. Cancela alguno.");
       for (let i = 0; i < 5; i++) {
-        const { data, error } = await db().from("battles").insert({ code: newCode(), format, p1_id: me.id, p1_team: team }).select("id, code").single();
-        if (!error) return ok({ id: data.id, code: data.code });
+        const { data, error } = await db().from("battles").insert({ code: newCode(), format, p1_id: me.id, p1_team: team, ...(matchId ? { match_id: matchId } : {}) }).select("id, code").single();
+        if (!error) {
+          if (matchId && !(await linkBattle(matchId, data.id))) {
+            await db().from("battles").update({ status: "cancelled" }).eq("id", data.id);
+            return fail("Ese emparejamiento ya tiene un combate.");
+          }
+          return ok({ id: data.id, code: data.code });
+        }
         if (error.code !== "23505") throw error;
       }
       return fail("Error del servidor.", 500);
@@ -160,6 +173,7 @@ export async function POST(req: Request) {
       if (!row || row.p1_id !== me.id) return fail(NOT_FOUND);
       if (row.status !== "waiting") return fail("Ese reto ya ha empezado.");
       await db().from("battles").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", row.id).eq("status", "waiting");
+      if (row.match_id) await unlinkBattle(row.match_id, row.id);
       return ok();
     }
 
@@ -168,6 +182,7 @@ export async function POST(req: Request) {
       if (!row || row.status === "cancelled") return fail(body.code ? "No hay ningún reto con ese código." : NOT_FOUND);
       if (row.p1_id === me.id) return fail("No puedes aceptar tu propio reto.");
       if (row.status !== "waiting") return row.p2_id === me.id ? ok({ id: row.id }) : fail("Otro miembro ya ha aceptado este reto.");
+      if (row.match_id && !(await canJoinMatch(row.match_id, me.id))) return fail("Este combate es de un torneo y solo puede aceptarlo el rival del cuadro.");
       const [team, err] = await pickTeam(me.id, row.format, body.team_id);
       if (err) return fail(err);
       const nameMap = await names([row.p1_id, me.id]);
@@ -206,7 +221,11 @@ export async function POST(req: Request) {
           out = await chooseSim(row.input_log, side, choice);
           if (out.error) return fail(`No se puede: ${out.error.replace(/^\[[^\]]+\]\s*/, "")}`);
         }
-        if (await saveIf(row, applySim(row, out))) return ok({ seq: row.seq + 1 });
+        if (await saveIf(row, applySim(row, out))) {
+          // Ranking y torneos: si el combate ha terminado, se guarda el resumen. Un fallo aquí no debe romper el combate.
+          if (out.winner) await onBattleFinished(row, out).catch((e) => console.error("onBattleFinished", e));
+          return ok({ seq: row.seq + 1 });
+        }
       }
       return fail("El combate está muy ocupado, inténtalo otra vez.");
     }
