@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { startBattle, type BattleSetup, type Difficulty, type Engine } from "@/lib/battle/engine";
-import { STATUS_SHORT, type BMon, type BState, type Request, type Side } from "@/lib/battle/protocol";
+import { STATUS_SHORT, activeMons, type BMon, type BState, type Request, type Side } from "@/lib/battle/protocol";
 import { useBattlePlayback } from "@/lib/battle/playback";
 import { SCENES, type Fx } from "@/lib/battle/fx";
 import type { FxRunner } from "@/lib/battle/playback";
@@ -9,6 +9,7 @@ import { moveSound, hitSound } from "@/lib/battle/sfx";
 import { playCry, setSoundEnabled, sfx, soundEnabled, startMusic, stopMusic, unlockAudio } from "@/lib/battle/audio";
 import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
 import BattleStage from "./BattleStage";
+import DoublesPanel from "./DoublesPanel";
 import { SD, dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
 
 const hpColor = (p: number) => (p > 50 ? "var(--ok)" : p > 20 ? "#e9b100" : "var(--danger)");
@@ -85,16 +86,16 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [state.log.length]);
   const choose = (c: string) => { unlockAudio(); setTera(false); onChoose(c); };
   const req = request;
-  const p1 = state.active.p1 ? state.mons.p1[state.active.p1] : null;
-  const p2 = state.active.p2 ? state.mons.p2[state.active.p2] : null;
+  const dbl = state.doubles;
+  const mons1 = activeMons(state, "p1"), mons2 = activeMons(state, "p2");
   const mySide = req?.side?.pokemon as { ident: string; details: string; condition: string; active: boolean; item: string; baseAbility: string; teraType: string; moves: string[] }[] | undefined;
   const activeReq = req?.active?.[0];
-  const exact = (() => {
-    const me = mySide?.find((p) => p.active);
-    if (!me) return undefined;
+  const exactOf = (pos: number) => {
+    const me = mySide?.[pos];
+    if (!me?.active) return undefined;
     const [hp, max] = me.condition.split(" ")[0].split("/").map(Number);
     return max ? { hp, maxhp: max } : undefined;
-  })();
+  };
   const p2Fainted = Object.values(state.mons.p2).filter((m) => m.fainted).length;
   const p2Seen = Object.keys(state.mons.p2).length;
   const act = canAct && !busy && !!req && !req.wait;
@@ -113,8 +114,8 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
               <span className="small b-chip"><b>{state.names.p2 || "Rival"}</b> <span className="b-balls">{Array.from({ length: state.teamSize.p2 }, (_, i) => <i key={i} className={i < p2Fainted ? "fnt" : i < p2Seen ? "seen" : ""} />)}</span></span>
               <span className="b-top-right"><span className="small b-chip">{state.turn ? `Turno ${state.turn}` : sceneInfo.name}{state.weather ? ` · ${state.weather}` : ""}</span><SoundToggle /></span>
             </div>
-            <MonInfo m={p2} side="p2" />
-            <MonInfo m={p1} side="p1" exact={exact} />
+            <div className={`b-infos b-infos-p2 ${dbl ? "dbl" : ""}`}>{mons2.map((m, k) => <MonInfo key={k} m={m} side="p2" />)}</div>
+            <div className={`b-infos b-infos-p1 ${dbl ? "dbl" : ""}`}>{mons1.map((m, k) => <MonInfo key={k} m={m} side="p1" exact={exactOf(k)} />)}</div>
           </div>
         </BattleStage>
         {(state.hazards.p1.length > 0 || state.hazards.p2.length > 0) && (
@@ -140,7 +141,8 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
                 </div>
               </>
             )}
-            {act && !forceSwitch && !preview && activeReq && (
+            {act && dbl && req && <DoublesPanel key={`${req.rqid ?? ""}:${state.turn}:${state.log.length}`} req={req} state={state} onChoose={choose} />}
+            {act && !dbl && !forceSwitch && !preview && activeReq && (
               <>
                 <div className="label" style={{ marginBottom: 8 }}>Ataques</div>
                 <div className="b-moves">
@@ -161,7 +163,7 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
                 )}
               </>
             )}
-            {act && mySide && (
+            {act && !dbl && mySide && (
               <>
                 <div className="label" style={{ margin: "14px 0 8px" }}>{preview ? "Elige quién sale primero" : forceSwitch ? "Elige quién sale" : trapped ? "No puedes cambiar" : "Cambiar"}</div>
                 <div className="b-switch">

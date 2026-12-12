@@ -32,6 +32,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
   const [size, setSize] = useState(0);
   const [level, setLevel] = useState(0);
   const [gen, setGen] = useState(0);
+  const [kind, setKind] = useState<"singles" | "doubles" | "vgc">("singles");
   const [scene, setScene] = useState("");
   const [battle, setBattle] = useState<{ setup: Setup; key: number; team: string } | null>(null);
   const [history, setHistory] = useState<AiRecord[]>([]);
@@ -47,16 +48,18 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
   const chosen = teams?.find((x) => x.id === pick && !problemsOf(x, gen).length);
   const ready = mode === "random" || !!chosen;
   const mineCount = chosen ? importTeam(chosen.data).sets.length : 6;
-  const rivalCount = size || (mode === "team" ? mineCount : 6);
+  const doubles = kind !== "singles";
+  const vgc = kind === "vgc" && mode === "team";
+  const rivalCount = Math.max(doubles ? 2 : 1, size || (mode === "team" ? mineCount : 6));
 
   const start = () => {
-    const opts = { size: size || undefined, level: level || undefined, gen: gen || undefined };
+    const opts = { size: size || undefined, level: level || undefined, gen: gen || undefined, doubles: doubles || undefined, vgc: vgc || undefined };
     if (mode === "random") return setBattle({ setup: { mode: "random", ...opts }, key: Date.now(), team: "Equipo aleatorio" });
     if (chosen) setBattle({ setup: { mode: "team", team: chosen.data, ...opts }, key: Date.now(), team: chosen.name });
   };
   const finish = useCallback((result: "win" | "lose" | "tie", turns: number) => {
     if (!battle) return;
-    addHistory({ at: Date.now(), result, turns, format: battle.setup.mode === "random" ? "Random Battle" : "Mi equipo", difficulty, team: battle.team, size: battle.setup.size ?? 0 });
+    addHistory({ at: Date.now(), result, turns, format: `${battle.setup.mode === "random" ? "Random Battle" : "Mi equipo"}${battle.setup.vgc ? " · VGC" : battle.setup.doubles ? " · dobles" : ""}`, difficulty, team: battle.team, size: battle.setup.size ?? 0 });
     setHistory(readHistory());
   }, [battle, difficulty]);
 
@@ -71,14 +74,20 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <section className="panel panel-pad">
           <h2 className="section-title">1 · Formato</h2>
           <div className="opt-grid">
-            <button type="button" className={`card opt ${mode === "random" ? "on" : ""}`} onClick={() => setMode("random")}><b>Random Battle</b>
+            <button type="button" className={`card opt ${mode === "random" ? "on" : ""}`} onClick={() => { setMode("random"); if (kind === "vgc") setKind("doubles"); }}><b>Random Battle</b>
               <span className="small muted">Tú y la IA recibís un equipo al azar con sets ya preparados. Sin preparación.</span>
             </button>
             <button type="button" className={`card opt ${mode === "team" ? "on" : ""}`} onClick={() => setMode("team")}><b>Con mi equipo</b>
               <span className="small muted">Usas uno de tus equipos del teambuilder contra un rival al azar.</span>
             </button>
           </div>
-          <p className="small muted" style={{ margin: "10px 0 0" }}>{gen ? `Solo Pokémon de la ${genLabel(gen)}, también en el equipo rival. ` : ""}Combate individual (1 contra 1) con las reglas reales de Showdown, con Teracristalización.</p>
+          <div className="label" style={{ margin: "12px 0 6px" }}>Tipo de combate</div>
+          <div className="chips">
+            <button type="button" className={`chip ${kind === "singles" ? "active" : ""}`} onClick={() => setKind("singles")}>Individual (1 contra 1)</button>
+            <button type="button" className={`chip ${kind === "doubles" ? "active" : ""}`} onClick={() => { setKind("doubles"); if (size === 1) setSize(0); }}>Dobles (2 contra 2)</button>
+            <button type="button" className={`chip ${kind === "vgc" ? "active" : ""}`} onClick={() => { setKind("vgc"); setMode("team"); if (size === 1) setSize(0); }}>Dobles VGC (llevas 4 de 6, nivel 50)</button>
+          </div>
+          <p className="small muted" style={{ margin: "10px 0 0" }}>{gen ? `Solo Pokémon de la ${genLabel(gen)}, también en el equipo rival. ` : ""}{doubles ? (vgc ? "Formato de torneo: eliges 4 de tus 6 Pokémon y todos combaten a nivel 50. " : "Dos Pokémon por bando, con objetivos, ataques que golpean a varios y cambios por Pokémon. ") : "Combate individual (1 contra 1). "}Reglas reales de Showdown, con Teracristalización.</p>
         </section>
 
         <section className="panel panel-pad">
@@ -89,7 +98,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
           </div>
           <div className="label" style={{ margin: "12px 0 6px" }}>Pokémon del rival</div>
           <div className="chips">
-            {SIZES.map((n) => <button key={n} type="button" className={`chip ${size === n ? "active" : ""}`} onClick={() => setSize(n)}>{n === 0 ? (mode === "team" ? "Como el mío" : "6") : n === 1 ? "1 (duelo)" : n}</button>)}
+            {SIZES.filter((n) => !(doubles && n === 1)).map((n) => <button key={n} type="button" className={`chip ${size === n ? "active" : ""}`} onClick={() => setSize(n)}>{n === 0 ? (mode === "team" ? "Como el mío" : "6") : n === 1 ? "1 (duelo)" : n}</button>)}
           </div>
           <div className="label" style={{ margin: "12px 0 6px" }}>Generación de los Pokémon</div>
           <GenPicker value={gen} onChange={setGen} />
@@ -135,7 +144,7 @@ export default function BattleSetup({ playerName, initialTeam }: { playerName: s
         <div>
           <b>{mode === "random" ? "Random Battle" : chosen ? chosen.name : "Elige un equipo"}</b>
           <div className="small muted">
-            {rivalCount} {rivalCount === 1 ? "Pokémon" : "Pokémon"} por bando · {gen ? `${gen}ª gen` : "todas las gens"} · {level ? `Nv. ${level}` : "nivel automático"} · IA {DIFFS.find((d) => d.id === difficulty)?.name.toLowerCase()} · {scene ? SCENES.find((s) => s.id === scene)?.name : "escenario aleatorio"}
+            {vgc ? "4 de 6" : `${rivalCount} Pokémon`} por bando · {doubles ? "dobles" : "individual"} · {gen ? `${gen}ª gen` : "todas las gens"} · {level ? `Nv. ${level}` : "nivel automático"} · IA {DIFFS.find((d) => d.id === difficulty)?.name.toLowerCase()} · {scene ? SCENES.find((s) => s.id === scene)?.name : "escenario aleatorio"}
           </div>
         </div>
         <button type="button" className="btn btn-gold btn-big" onClick={start} disabled={!ready}>¡A combatir!</button>

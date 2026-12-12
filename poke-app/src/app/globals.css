@@ -806,8 +806,16 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
 .b-overlay { position: absolute; inset: 0; z-index: 2; padding: 10px 12px; pointer-events: none; }
 .b-overlay button { pointer-events: auto; }
 .b-overlay .b-info { position: absolute; min-width: 0; width: 230px; padding: 6px 10px; }
-.b-info-p2 { left: 12px; top: 48px; }
-.b-info-p1 { right: 12px; bottom: 12px; }
+.b-overlay .b-infos { position: absolute; display: flex; gap: 6px; }
+.b-overlay .b-infos .b-info { position: static; }
+.b-infos-p2 { left: 12px; top: 48px; }
+.b-infos-p1 { right: 12px; bottom: 12px; }
+.b-overlay .b-infos.dbl { left: 12px; right: 12px; }
+.b-infos-p1.dbl { justify-content: flex-end; }
+.b-overlay .b-infos.dbl .b-info { flex: 1 1 0; width: auto; max-width: 210px; min-width: 0; }
+.b-sw { position: relative; }
+.b-sw.picked { border-color: var(--gold, #d4a017); }
+.b-sw-num { position: absolute; top: 2px; left: 4px; font-size: .75rem; font-weight: 800; background: var(--gold, #d4a017); color: #000; border-radius: 8px; padding: 0 6px; }
 .b-info.fnt { opacity: .55; }
 .b-field .b-hazards { padding: 8px 12px; margin: 0; background: var(--panel); }
 @media (max-width: 640px) {
@@ -815,8 +823,9 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
   .b-overlay .b-chip { font-size: 11px; padding: 3px 7px; }
   .b-overlay .b-info { width: 150px; padding: 4px 7px; font-size: 12px; }
   .b-overlay .b-info .small { font-size: 10.5px; }
-  .b-info-p2 { left: 6px; top: 36px; }
-  .b-info-p1 { right: 6px; bottom: 6px; }
+  .b-infos-p2 { left: 6px; top: 36px; }
+  .b-infos-p1 { right: 6px; bottom: 6px; }
+  .b-overlay .b-infos.dbl { left: 6px; right: 6px; }
 }
 
 /* ===== Rediseño: más profundidad, mismas medidas ===== */
@@ -1260,8 +1269,16 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
 .b-overlay { position: absolute; inset: 0; z-index: 2; padding: 10px 12px; pointer-events: none; }
 .b-overlay button { pointer-events: auto; }
 .b-overlay .b-info { position: absolute; min-width: 0; width: 230px; padding: 6px 10px; }
-.b-info-p2 { left: 12px; top: 48px; }
-.b-info-p1 { right: 12px; bottom: 12px; }
+.b-overlay .b-infos { position: absolute; display: flex; gap: 6px; }
+.b-overlay .b-infos .b-info { position: static; }
+.b-infos-p2 { left: 12px; top: 48px; }
+.b-infos-p1 { right: 12px; bottom: 12px; }
+.b-overlay .b-infos.dbl { left: 12px; right: 12px; }
+.b-infos-p1.dbl { justify-content: flex-end; }
+.b-overlay .b-infos.dbl .b-info { flex: 1 1 0; width: auto; max-width: 210px; min-width: 0; }
+.b-sw { position: relative; }
+.b-sw.picked { border-color: var(--gold, #d4a017); }
+.b-sw-num { position: absolute; top: 2px; left: 4px; font-size: .75rem; font-weight: 800; background: var(--gold, #d4a017); color: #000; border-radius: 8px; padding: 0 6px; }
 .b-info.fnt { opacity: .55; }
 .b-field .b-hazards { padding: 8px 12px; margin: 0; background: var(--panel); }
 @media (max-width: 640px) {
@@ -1269,8 +1286,9 @@ a.pv-card:hover .go { color: var(--red-1); transform: translateX(3px); }
   .b-overlay .b-chip { font-size: 11px; padding: 3px 7px; }
   .b-overlay .b-info { width: 150px; padding: 4px 7px; font-size: 12px; }
   .b-overlay .b-info .small { font-size: 10.5px; }
-  .b-info-p2 { left: 6px; top: 36px; }
-  .b-info-p1 { right: 6px; bottom: 6px; }
+  .b-infos-p2 { left: 6px; top: 36px; }
+  .b-infos-p1 { right: 6px; bottom: 6px; }
+  .b-overlay .b-infos.dbl { left: 6px; right: 6px; }
 }
 
 /* ===== Rediseño: más profundidad, mismas medidas ===== */
