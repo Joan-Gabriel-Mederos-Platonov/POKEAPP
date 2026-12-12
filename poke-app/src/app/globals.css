@@ -1648,3 +1648,9 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .fav-slot { min-width: 0; padding: 8px; min-height: 96px; text-align: center; background: var(--panel-2) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .fav-slot .small { max-width: 100%; }
 @media (max-width: 380px) { .fav-grid { gap: 6px; } }
+
+/* Miembros: tarjetas de igual altura y fila de 6 Pokémon siempre abajo, alineada */
+.member-card { display: flex; flex-direction: column; }
+.member-head { display: flex; gap: 12px; align-items: center; flex: 1 1 auto; }
+.member-bio { font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.member-team { margin-top: auto; padding-top: 10px; }
