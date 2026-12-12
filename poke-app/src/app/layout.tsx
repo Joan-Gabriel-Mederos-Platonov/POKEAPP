@@ -62,6 +62,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {access === "ok" && <Header profile={member} />}
         <div id="contenido" tabIndex={-1}>{children}</div>
+        <footer className="site-foot">
+          <div className="foot-rule"><i /></div>
+          <p>Hecho por <b>Rusito</b> para el equipo <b>KBT</b></p>
+          <div className="foot-rule"><i /></div>
+        </footer>
         {access === "ok" && member && <Walker mine={member.favorite_pokemon} others={favorites.filter((f) => f.key !== member.id)} mineName={member.display_name} />}
         <PwaSetup />
       </body>
