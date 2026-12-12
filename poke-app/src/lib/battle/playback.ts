@@ -34,9 +34,10 @@ export function useBattlePlayback(log: string, { instantFirst = false, onFx, run
       timer.current = null; st.current = initialState(); idx.current = 0; first.current = true;
     }
     lines.current = next;
-    const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // Ojo: aquí NO se respeta "reducir movimiento" del sistema: las animaciones son lo esencial del combate
+    // (si no, quien tiene esa opción activada solo vería saltar la barra de vida).
 
-    if ((first.current && instantFirst) || reduceMotion) {
+    if (first.current && instantFirst) {
       first.current = false;
       if (idx.current < next.length) {
         st.current = reduce(st.current, next.slice(idx.current).join("\n"));
