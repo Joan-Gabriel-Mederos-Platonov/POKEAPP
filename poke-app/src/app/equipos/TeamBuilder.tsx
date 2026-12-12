@@ -18,6 +18,8 @@ const MOVE_BY_NAME = new Map(Object.entries(SD.moves).map(([id, row]) => [row[1]
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? Math.round(v) : 0));
 const TERA: (TypeId | "stellar")[] = [...TYPES.map((t) => t.id), "stellar"];
 
+const inSd = (id: number) => !!SD.species[String(id)];
+
 export default function TeamBuilder({ natures }: { natures: Nature[] }) {
   const [teams, setTeams] = useState<SavedTeam[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -59,6 +61,8 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
 
   const save = async () => {
     if (!draft) return;
+    const lost = draft.sets.filter((s) => s.species && !inSd(s.species));
+    if (lost.length) return setMsg({ text: `No se puede guardar: ${lost.map((s) => pokemonName(s.species)).join(", ")} no es válido en el teambuilder. Cámbialo por otro Pokémon.`, bad: true });
     setBusy(true);
     const r = await teamsApi<{ id: string }>("save", { id: draft.id, name: draft.name, format: draft.format, data: exportTeam(draft.sets) });
     setBusy(false);
@@ -190,7 +194,7 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
         <section className="panel panel-pad tb-editor">
           <div className="tb-grid">
             <label className="tb-wide"><span className="label">Pokémon</span>
-              <PokemonPicker key={`${slot}-${draft.id}`} value={set.species || null} onChange={(id) => editSet({ species: id ?? 0, ability: SD.speciesAbilities[String(id)]?.[0] ?? "", moves: id === set.species ? set.moves : [] })} />
+              <PokemonPicker key={`${slot}-${draft.id}`} allowed={inSd} value={set.species || null} onChange={(id) => editSet({ species: id ?? 0, ability: SD.speciesAbilities[String(id)]?.[0] ?? "", moves: id === set.species ? set.moves : [] })} />
             </label>
             <label><span className="label">Mote</span><input className="input" value={set.nickname} maxLength={18} onChange={(e) => editSet({ nickname: e.target.value })} placeholder="(opcional)" /></label>
             <label><span className="label">Nivel</span><input className="input" type="number" min={1} max={100} value={set.level} onChange={(e) => editSet({ level: clamp(Number(e.target.value), 1, 100) })} /></label>
