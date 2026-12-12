@@ -1,0 +1,15 @@
+/* Poke KBT · Shiny hunting (prefijo shiny-) */
+.shiny-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; }
+.shiny-charm { display: flex; align-items: center; gap: 8px; font-size: 14px; padding-bottom: 8px; }
+.shiny-card { margin-bottom: 12px; }
+.shiny-head { display: flex; align-items: center; gap: 12px; }
+.shiny-head > div { flex: 1; }
+.shiny-count { margin-left: auto; font-family: var(--font-display), sans-serif; font-weight: 800; font-size: clamp(32px, 7vw, 48px); line-height: 1; background: none; border: 0; color: var(--teal); cursor: pointer; padding: 4px 8px; border-radius: var(--radius-sm); }
+.shiny-count:hover { background: var(--panel-2); }
+.shiny-bar { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.shiny-bar i { display: block; height: 100%; background: var(--grad); }
+.shiny-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.shiny-stats, .shiny-hist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.shiny-stats li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.shiny-hist li { display: flex; align-items: center; gap: 8px; }
+.btn-sm { padding: 4px 9px; font-size: 13px; }

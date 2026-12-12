@@ -1,5 +1,6 @@
 // Poke KBT · src/app/api/member/route.ts
 // Cuentas de miembro: entrar, activar cuenta con código, cambiar contraseña, cerrar sesión y editar perfil.
+import { isThemeValue } from "@/lib/theme";
 import { db } from "@/lib/supabase";
 import { memberFromRequest } from "@/lib/auth";
 import { ok, fail, readJson, serverError } from "@/lib/api";
@@ -126,6 +127,13 @@ export async function POST(req: Request) {
       }).eq("id", me.id);
       if (error) throw error;
       return ok({ message: "Perfil guardado." });
+    }
+
+    if (action === "theme") {
+      if (!isThemeValue(body.theme)) return fail("Tema no válido.");
+      const { error } = await db().from("members").update({ theme: body.theme }).eq("id", me.id);
+      if (error) throw error;
+      return ok({ message: "Tema guardado." });
     }
 
     if (action === "tag") {
