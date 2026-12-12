@@ -21,11 +21,13 @@ export type BState = {
   request: Request | null;
   error: string;
   preview: string[];
+  /** Quien mira no juega: los textos nombran a los dos entrenadores en vez de decir «tú» y «el rival». */
+  spectator?: boolean;
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Request = any;
 
-export const initialState = (): BState => ({
+export const initialState = (spectator = false): BState => ({ spectator,
   slots: { p1: [null], p2: [null] }, doubles: false, mons: { p1: {}, p2: {} }, names: { p1: "", p2: "" }, teamSize: { p1: 6, p2: 6 },
   turn: 0, weather: "", hazards: { p1: [], p2: [] }, log: [], winner: null, request: null, error: "", preview: [],
 });
@@ -69,8 +71,10 @@ function fromText(s?: string) {
 export function reduce(state: BState, chunk: string): BState {
   const s: BState = { ...state, mons: { p1: { ...state.mons.p1 }, p2: { ...state.mons.p2 } }, log: [...state.log], slots: { p1: [...state.slots.p1], p2: [...state.slots.p2] }, hazards: { p1: [...state.hazards.p1], p2: [...state.hazards.p2] } };
   const add = (text: string, kind?: LogLine["kind"]) => s.log.push({ text, kind });
+  const sideText = (side: Side) => (s.spectator ? `el lado de ${s.names[side] || side}` : side === "p1" ? "tu lado" : "el lado rival");
   const who = (ident: string) => {
     const { side, name } = parseIdent(ident);
+    if (s.spectator) return s.names[side] ? `${name} (${s.names[side]})` : name;
     return side === "p1" ? name : `el ${name} rival`;
   };
   const de = (ident: string) => { const w = who(ident); return w.startsWith("el ") ? `del ${w.slice(3)}` : `de ${w}`; };
@@ -119,7 +123,7 @@ export function reduce(state: BState, chunk: string): BState {
         while (s.slots[side].length <= pos) s.slots[side].push(null);
         s.slots[side][pos] = name;
         if (cmd === "drag") add(`¡${Who(a)} ha sido arrastrado al combate!`);
-        else if (cmd === "switch") add(side === "p1" ? `¡Adelante, ${name}!` : `${s.names.p2 || "El rival"} saca a ${name}.`);
+        else if (cmd === "switch") add(side === "p1" && !s.spectator ? `¡Adelante, ${name}!` : `${s.names[side] || "El rival"} saca a ${name}.`);
         break;
       }
       case "detailschange": { const [species] = b.split(", "); setMon(a, { species, dexId: dexIdFromSd(species) }); break; }
@@ -165,10 +169,10 @@ export function reduce(state: BState, chunk: string): BState {
       case "-sidestart": {
         const side = a.slice(0, 2) as Side; const id = toId(b.replace(/^move: /, ""));
         if (!s.hazards[side].includes(id)) s.hazards[side].push(id);
-        add(`${HAZARD[id] ?? moveName(id)} en ${side === "p1" ? "tu lado" : "el lado rival"}.`);
+        add(`${HAZARD[id] ?? moveName(id)} en ${sideText(side)}.`);
         break;
       }
-      case "-sideend": { const side = a.slice(0, 2) as Side; const id = toId(b.replace(/^move: /, "")); s.hazards[side] = s.hazards[side].filter((h) => h !== id); add(`${HAZARD[id] ?? moveName(id)} ha desaparecido de ${side === "p1" ? "tu lado" : "el lado rival"}.`); break; }
+      case "-sideend": { const side = a.slice(0, 2) as Side; const id = toId(b.replace(/^move: /, "")); s.hazards[side] = s.hazards[side].filter((h) => h !== id); add(`${HAZARD[id] ?? moveName(id)} ha desaparecido de ${sideText(side)}.`); break; }
       case "cant": {
         const r = toId(b);
         const why = { par: "está paralizado y no se puede mover", slp: "está dormido", frz: "está congelado", flinch: "se ha amedrentado", recharge: "tiene que recargar" }[r] ?? "no puede moverse";

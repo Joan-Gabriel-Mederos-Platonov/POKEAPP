@@ -263,16 +263,17 @@ export function aiChooseDoubles(req: any, battle: any, difficulty: Difficulty): 
     if (!usable.length) { picks.push("default"); continue; }
     const withTarget = (m: any, loc?: number) => {
       let out = `move ${m.slot}`;
+      let useTera = false;
       if (!tera && act.canTerastallize && difficulty !== "easy") {
         const mv = battle.dex.moves.get(m.id);
-        if ((mv.type === me.teraType && mv.category !== "Status") || me.hp / me.maxhp < 0.35) { out += " terastallize"; tera = true; }
+        if ((mv.type === me.teraType && mv.category !== "Status") || me.hp / me.maxhp < 0.35) { useTera = true; tera = true; }
       }
       if (["normal", "any", "adjacentFoe", "adjacentAlly", "adjacentAllyOrSelf"].includes(m.target)) {
         let l = loc;
         if (l === undefined) l = m.target === "adjacentAlly" ? -(1 - i + 1) : m.target === "adjacentAllyOrSelf" ? -(i + 1) : (foes[0]?.j ?? 0) + 1;
         out += ` ${l}`;
       }
-      return out;
+      return useTera ? `${out} terastallize` : out; // en Showdown el objetivo va antes de "terastallize"
     };
     if (difficulty === "easy") {
       const ok = usable.filter((m: any) => m.target !== "adjacentAlly" || alive(ally));

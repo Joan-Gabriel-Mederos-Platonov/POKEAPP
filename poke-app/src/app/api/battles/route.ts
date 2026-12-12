@@ -6,7 +6,8 @@ import { db, isMissingTable } from "@/lib/supabase";
 import { memberFromRequest } from "@/lib/auth";
 import { ok, fail, readJson, serverError } from "@/lib/api";
 import { splitFormat, teamGenProblems } from "@/lib/gens";
-import { CLAIM_AFTER_MS, PVP_FORMATS, type BattleSummary, type BattleView } from "@/lib/pvp";
+import { CLAIM_AFTER_MS, PVP_FORMATS, validChoice, isDoublesFormat, type BattleSummary, type BattleView, type LiveBattle, type SpectatorView } from "@/lib/pvp";
+import { publicLog } from "@/lib/battle/spectate";
 import { importTeam, teamProblems } from "@/lib/teams";
 import { INDEX } from "@/lib/pokedex-server";
 import { canJoinMatch, linkBattle, matchForCreate, onBattleFinished, unlinkBattle } from "@/lib/tournaments";
@@ -20,7 +21,6 @@ const NOT_FOUND = "Ese combate no existe.";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const uuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
-const CHOICE = /^(move [1-4]( terastallize)?|switch [1-6]|team [1-6]{1,6}|default)$/;
 const DAY = 86_400_000;
 const NAME = new Map(INDEX.map((p) => [p.id, p.name]));
 
@@ -131,14 +131,21 @@ export async function POST(req: Request) {
       ]);
       if (open.error) throw open.error;
       if (mine.error) throw mine.error;
-      const rows = [...(open.data ?? []), ...(mine.data ?? [])] as Row[];
+      // Combates en curso de otros miembros (para verlos como espectador): solo los que se han movido en las últimas 12 h
+      const live = await db().from("battles").select(cols).eq("status", "active").gt("updated_at", new Date(Date.now() - 12 * 3600_000).toISOString()).order("updated_at", { ascending: false }).limit(20);
+      if (live.error) throw live.error;
+      const rows = [...(open.data ?? []), ...(mine.data ?? []), ...(live.data ?? [])] as Row[];
       const nameMap = await names(rows.flatMap((r) => [r.p1_id, r.p2_id ?? ""]));
       const sum = (r: Row): BattleSummary => ({
         id: r.id, code: r.code, format: r.format, status: r.status as BattleSummary["status"], turn: r.turn, updated_at: r.updated_at, created_at: r.created_at,
         p1: { id: r.p1_id, name: nameMap.get(r.p1_id) ?? "?" }, p2: r.p2_id ? { id: r.p2_id, name: nameMap.get(r.p2_id) ?? "?" } : null,
         winner_id: r.winner_id, mine: r.p1_id === me.id || r.p2_id === me.id,
       });
-      return ok({ open: (open.data as Row[]).map(sum), mine: (mine.data as Row[]).map(sum), me: me.id });
+      const liveList: LiveBattle[] = (live.data as Row[]).filter((r) => r.p2_id).map((r) => ({
+        id: r.id, format: r.format, turn: r.turn, updated_at: r.updated_at, p1: { id: r.p1_id, name: nameMap.get(r.p1_id) ?? "?" }, p2: { id: r.p2_id!, name: nameMap.get(r.p2_id!) ?? "?" },
+        mine: r.p1_id === me.id || r.p2_id === me.id,
+      }));
+      return ok({ open: (open.data as Row[]).map(sum), mine: (mine.data as Row[]).map(sum), live: liveList, me: me.id });
     }
 
     if (action === "create") {
@@ -193,6 +200,20 @@ export async function POST(req: Request) {
       return ok({ id: row.id });
     }
 
+    // Modo espectador: cualquier miembro puede ver el registro público de un combate en curso o terminado (solo lectura)
+    if (action === "watch") {
+      const row = await getRow(body.id);
+      if (!row || !row.p2_id || (row.status !== "active" && row.status !== "finished")) return fail(NOT_FOUND, 404);
+      if (typeof body.seq === "number" && body.seq === row.seq) return ok({ same: true });
+      const nameMap = await names([row.p1_id, row.p2_id]);
+      const view: SpectatorView = {
+        id: row.id, code: row.code, format: row.format, status: row.status as SpectatorView["status"], seq: row.seq, turn: row.turn, updated_at: row.updated_at,
+        p1: nameMap.get(row.p1_id) ?? "Jugador 1", p2: nameMap.get(row.p2_id) ?? "Jugador 2", log: publicLog(row.log_p1),
+        winner: row.status !== "finished" ? null : !row.winner_id ? "tie" : row.winner_id === row.p1_id ? "p1" : "p2", mine: row.p1_id === me.id || row.p2_id === me.id,
+      };
+      return ok({ battle: view });
+    }
+
     if (action === "state") {
       const row = await getRow(body.id);
       if (!row || (row.p1_id !== me.id && row.p2_id !== me.id)) return fail(NOT_FOUND, 404);
@@ -205,12 +226,13 @@ export async function POST(req: Request) {
 
     if (action === "choose" || action === "forfeit" || action === "claim") {
       const choice = String(body.choice ?? "");
-      if (action === "choose" && !CHOICE.test(choice)) return fail("Esa jugada no vale.");
+      if (action === "choose" && !validChoice(choice)) return fail("Esa jugada no vale.");
       for (let attempt = 0; attempt < 4; attempt++) {
         const row = await getRow(body.id);
         if (!row || (row.p1_id !== me.id && row.p2_id !== me.id)) return fail(NOT_FOUND);
         if (row.status !== "active") return fail("El combate ya ha terminado.");
         const side: SideId = row.p1_id === me.id ? "p1" : "p2";
+        if (action === "choose" && !validChoice(choice, isDoublesFormat(row.format))) return fail("Esa jugada no vale en dobles: elige el movimiento y el objetivo de cada Pokémon.");
         let out: SimOut;
         if (action === "forfeit") out = await forfeitSim(row.input_log, side);
         else if (action === "claim") {

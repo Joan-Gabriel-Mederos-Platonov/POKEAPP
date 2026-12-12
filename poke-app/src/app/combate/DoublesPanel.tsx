@@ -125,15 +125,15 @@ export default function DoublesPanel({ req, state, onChoose, onUndoChange }: {
       if (k === i && needs !== "adjacentAllyOrSelf") return;
       if (k !== i || needs === "adjacentAllyOrSelf") opts.push({ loc: -(k + 1), m, label: k === i ? `${m.name} (él mismo)` : `${m.name} (aliado)` });
     });
-    const base = `move ${moveSel + 1}${tera ? " terastallize" : ""}`;
+    const base = `move ${moveSel + 1}`;
     return (
       <>
         <div className="label" style={{ marginBottom: 8 }}>¿A quién ataca {me?.name}?</div>
         <div className="b-switch">
           {opts.map((o) => (
-            <button key={o.loc} type="button" className="b-sw" onClick={() => push(`${base} ${o.loc}`)}><MonCard m={o.m} label={o.label} /></button>
+            <button key={o.loc} type="button" className="b-sw" onClick={() => push(`${base} ${o.loc}${tera ? " terastallize" : ""}`)}><MonCard m={o.m} label={o.label} /></button>
           ))}
-          {opts.length === 0 && <button type="button" className="b-sw" onClick={() => push(base)}><span className="b-sw-name">Sin objetivo</span></button>}
+          {opts.length === 0 && <button type="button" className="b-sw" onClick={() => push(`${base}${tera ? " terastallize" : ""}`)}><span className="b-sw-name">Sin objetivo</span></button>}
         </div>
         <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setMoveSel(null)}>Elegir otra jugada</button>
       </>
