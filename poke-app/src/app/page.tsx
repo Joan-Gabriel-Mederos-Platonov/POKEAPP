@@ -341,15 +341,20 @@ export default async function HomePage() {
           <div className="cards">
             {(members as unknown as Profile[]).map((m) => (
               <div key={m.id} className="card member-card">
-                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <div className="member-head">
                   <Avatar profile={m} size={56} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700 }}>{m.display_name} <Tag text={m.tag_text} color={m.tag_color} /></div>
-                    {m.bio && <div className="muted small" style={{ fontStyle: "italic" }}>“{m.bio}”</div>}
+                    {m.bio && <div className="muted small member-bio">“{m.bio}”</div>}
                     {m.favorite_type && <div style={{ marginTop: 4 }}><TypeBadge type={m.favorite_type as TypeId} small /></div>}
                   </div>
                 </div>
-                {m.dream_team.length > 0 && <div className="pv-strip" style={{ marginTop: 10 }}>{m.dream_team.map((id, i) => sprite(id, 44, i))}</div>}
+                <div className="team-slots" aria-label="Pokémon favoritos">
+                  {Array.from({ length: 6 }, (_, i) => {
+                    const id = m.dream_team[i];
+                    return <div key={i} className={`team-slot${id ? "" : " empty"}`}>{id ? sprite(id, 44, i) : <span className="team-ball" />}</div>;
+                  })}
+                </div>
               </div>
             ))}
           </div>

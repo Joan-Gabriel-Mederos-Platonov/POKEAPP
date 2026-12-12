@@ -1711,3 +1711,14 @@ a.region-card:hover::after { animation: pv-shine .9s ease; }
 .rc-nums b { font-size: 1.15rem; color: var(--acc); }
 a.region-card:hover .rc-nums b { text-shadow: 0 0 12px var(--acc); }
 @media (prefers-reduced-motion: reduce) { .region-card { animation: none; } }
+
+/* Miembros: cabecera de altura fija y 6 casillas siempre en la misma posición */
+.member-card { display: flex; flex-direction: column; }
+.member-head { display: flex; gap: 12px; align-items: flex-start; min-height: 112px; }
+.member-bio { font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; }
+.team-slots { margin-top: auto; padding-top: 10px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.team-slot { aspect-ratio: 1; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; overflow: hidden; }
+.team-slot img { width: 84%; height: 84%; object-fit: contain; }
+.team-slot.empty { opacity: .55; }
+.team-ball { width: 38%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed currentColor; opacity: .35; }
+@media (max-width: 380px) { .team-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
