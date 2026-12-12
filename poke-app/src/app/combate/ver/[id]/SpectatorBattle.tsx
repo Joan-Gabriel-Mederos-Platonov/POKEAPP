@@ -47,7 +47,7 @@ export default function SpectatorBattle({ id }: { id: string }) {
       </div>
       {view.mine && <p className="small muted" style={{ marginTop: 0 }}>Este combate es tuyo: <Link href={`/combate/${view.id}`} className="move-link">ir a jugarlo</Link>.</p>}
       <BattleBoard
-        state={state} request={null} canAct={false} onChoose={() => {}} fx={fx} busy={busy} scene={sceneFor(view.code).id} runner={runner} spectator
+        state={state} raw={view.log} request={null} canAct={false} onChoose={() => {}} fx={fx} busy={busy} scene={sceneFor(view.code).id} runner={runner} spectator
         waitingText={view.status === "finished" ? "El combate ha terminado." : "Mirando en directo. Se actualiza solo cada pocos segundos."}
         finished={over ? (
           <div style={{ textAlign: "center" }}>
