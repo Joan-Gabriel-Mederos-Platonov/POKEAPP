@@ -147,7 +147,7 @@ code, .mono { font-family: var(--font-mono), ui-monospace, monospace; }
   backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid var(--border);
 }
 .header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 106, 92, .5), transparent); }
-.header-inner { max-width: var(--page-w); margin: 0 auto; padding: 17px 28px; display: flex; align-items: center; gap: 14px; min-height: 83px; }
+.header-inner { max-width: calc(var(--page-w) + 170px); margin: 0 auto; padding: 17px 28px; display: flex; align-items: center; gap: 14px; min-height: 83px; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-mark {
   width: 32px; height: 32px; border-radius: 50%; position: relative; flex: none;
