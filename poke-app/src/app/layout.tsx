@@ -8,6 +8,9 @@ import PwaSetup from "@/components/PwaSetup";
 import Walker from "@/components/Walker";
 import { db } from "@/lib/supabase";
 import { cached } from "@/lib/ttl-cache";
+import { INDEX } from "@/lib/pokedex-server";
+import { THEME_AUTO, themeCss } from "@/lib/theme";
+import { TYPES, type TypeId } from "@/lib/pokemon";
 
 // Favoritos de los miembros para el Pokémon que pasea (si falla, simplemente no sale ninguno)
 async function otherFavorites(): Promise<{ key: string; id: number; name: string }[]> {
@@ -48,9 +51,19 @@ const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.docum
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { member, adminView, flags, access } = await getViewer();
   const favorites = access === "ok" && member ? await otherFavorites() : [];
+  // Tema de color: tipo elegido, o el del favorito si el miembro eligió «auto»
+  const themeType: TypeId | null = (() => {
+    const t = member?.theme;
+    if (!t) return null;
+    const ok = (v: unknown): v is TypeId => TYPES.some((x) => x.id === v);
+    if (t !== THEME_AUTO) return ok(t) ? t : null;
+    const fav = member?.favorite_type ?? INDEX.find((p) => p.id === member?.favorite_pokemon)?.types[0];
+    return ok(fav) ? fav : null;
+  })();
   return (
-    <html lang="es" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="es" data-type={themeType ?? undefined} className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
+        {themeType && <style dangerouslySetInnerHTML={{ __html: themeCss(themeType) }} />}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>

@@ -1,4 +1,5 @@
 "use client";
+import { THEME_OPTIONS } from "@/lib/theme";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { prepareAvatar } from "@/lib/image-client";
@@ -61,6 +62,7 @@ function ProfileTab({ profile }: { profile: Profile }) {
   const [phrase, setPhrase] = useState(profile.bio ?? "");
   const [favPokemon, setFavPokemon] = useState(profile.favorite_pokemon);
   const [favType, setFavType] = useState(profile.favorite_type ?? "");
+  const [theme, setTheme] = useState(profile.theme ?? "");
   const [avatarPokemon, setAvatarPokemon] = useState(profile.avatar_pokemon);
   const [avatarV, setAvatarV] = useState(profile.avatar_v);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -120,10 +122,18 @@ function ProfileTab({ profile }: { profile: Profile }) {
           </select>
         </div>
       </div>
+      <div className="field">
+        <label>Color de la web</label>
+        <select className="input" value={theme} onChange={(e) => setTheme(e.target.value)}>
+          {THEME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </div>
       <Feedback result={result} />
-      <button className="btn btn-gold btn-block" disabled={pending} onClick={() => run(() => call("profile", {
-        display_name: displayName, bio: phrase, favorite_pokemon: favPokemon, favorite_type: favType || null, avatar_pokemon: avatarPokemon,
-      }))}>
+      <button className="btn btn-gold btn-block" disabled={pending} onClick={() => run(async () => {
+        const r = await call("profile", { display_name: displayName, bio: phrase, favorite_pokemon: favPokemon, favorite_type: favType || null, avatar_pokemon: avatarPokemon });
+        if (!r.ok || theme === (profile.theme ?? "")) return r;
+        return call("theme", { theme });
+      })}>
         {pending ? "Guardando…" : "Guardar perfil"}
       </button>
     </div>
