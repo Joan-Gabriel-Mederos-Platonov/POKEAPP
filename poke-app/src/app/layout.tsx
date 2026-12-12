@@ -9,10 +9,10 @@ import Walker from "@/components/Walker";
 import { db } from "@/lib/supabase";
 
 // Favoritos de los miembros para el Pokémon que pasea (si falla, simplemente no sale ninguno)
-async function otherFavorites(): Promise<number[]> {
+async function otherFavorites(): Promise<{ key: string; id: number; name: string }[]> {
   try {
-    const { data } = await db().from("members").select("favorite_pokemon").not("favorite_pokemon", "is", null).limit(60);
-    return [...new Set((data ?? []).map((r: { favorite_pokemon: number | null }) => r.favorite_pokemon).filter((n): n is number => typeof n === "number"))];
+    const { data } = await db().from("members").select("id, display_name, favorite_pokemon").not("favorite_pokemon", "is", null).limit(60);
+    return (data ?? []).map((r: { id: string; display_name: string; favorite_pokemon: number }) => ({ key: r.id, id: r.favorite_pokemon, name: r.display_name }));
   } catch { return []; }
 }
 
@@ -58,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {access === "ok" && <Header profile={member} />}
         <div id="contenido" tabIndex={-1}>{children}</div>
-        {access === "ok" && member && <Walker mine={member.favorite_pokemon} others={favorites.filter((f) => f !== member.favorite_pokemon)} />}
+        {access === "ok" && member && <Walker mine={member.favorite_pokemon} others={favorites.filter((f) => f.key !== member.id)} mineName={member.display_name} />}
         <PwaSetup />
       </body>
     </html>
