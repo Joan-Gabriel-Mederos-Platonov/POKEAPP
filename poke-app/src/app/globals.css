@@ -1377,7 +1377,7 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .comp-bar .fill { height: 100%; border-radius: 6px; transition: width .25s; }
 .comp-bar .diff { width: 44px; font-family: var(--font-mono); font-size: .78rem; }
 .comp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.team-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.comp-team-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .mult { display: inline-block; min-width: 30px; text-align: center; padding: 2px 5px; border-radius: 6px; font-family: var(--font-mono); font-size: .78rem; font-weight: 700; background: var(--panel-2); color: var(--muted); }
 .mult.w4 { background: #c0392b; color: #fff; } .mult.w2 { background: #e8743b; color: #fff; }
 .mult.r { background: #2a9d6f; color: #fff; } .mult.i { background: #3b4a6b; color: #fff; }

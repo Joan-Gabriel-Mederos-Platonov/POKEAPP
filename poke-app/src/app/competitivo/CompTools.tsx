@@ -142,7 +142,7 @@ export function TeamCoverage() {
   const cell = (m: number | null) => m === null ? <span className="mult">·</span> : m === 1 ? <span className="mult">1</span> : <span className={`mult ${m >= 4 ? "w4" : m > 1 ? "w2" : m === 0 ? "i" : "r"}`}>{m === 0 ? "0" : m === 0.5 ? "½" : m === 0.25 ? "¼" : m}</span>;
   return (
     <div>
-      <div className="team-slots">
+      <div className="comp-team-slots">
         {team.map((id, i) => <label key={i}><span className="label">Miembro {i + 1}</span><PokemonPicker value={id} onChange={(v) => setTeam((t) => t.map((x, j) => (j === i ? v : x)))} /></label>)}
       </div>
       <p className="small muted">Para llevar un equipo guardado, míralo en el <Link href="/equipos" className="move-link">teambuilder</Link> y pon aquí sus Pokémon.</p>
