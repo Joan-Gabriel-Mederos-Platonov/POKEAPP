@@ -46,9 +46,9 @@ export default function Lobby() {
 
   return (
     <div className="nuz-lobby">
-      <div>
-        {error && <div className="alert error" role="alert" style={{ marginBottom: 14 }}>{error}</div>}
-        <section className="panel panel-pad" style={{ marginBottom: 16 }}>
+      <div className="nuz-main">
+        {error && <div className="alert error" role="alert">{error}</div>}
+        <section className="panel panel-pad">
           <h2 className="section-title">Unirse con código</h2>
           <form onSubmit={(e) => { e.preventDefault(); join({ code }); }} style={{ display: "flex", gap: 8 }}>
             <input className="input mono" style={{ textTransform: "uppercase", letterSpacing: ".2em", maxWidth: 220 }} placeholder="ABC123" value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} aria-label="Código de la sala" />
@@ -74,11 +74,12 @@ export default function Lobby() {
             <label>Vidas<input className="input" type="number" min={1} max={LIMITS.maxLives} value={form.lives} onChange={set("lives")} placeholder="Sin límite" /></label>
             <label>Jugadores<input className="input" type="number" min={1} max={LIMITS.maxPlayers} value={form.max_players} onChange={set("max_players")} /></label>
           </div>
-          <label>Reglas
-            <textarea className="input" rows={7} value={form.rules} onChange={set("rules")} maxLength={LIMITS.rules} />
+          <details className="rules-box">
+            <summary>Reglas ({form.rules.split("\n").filter((l) => l.trim()).length} líneas) · tocar para editar</summary>
+            <textarea className="input" rows={6} value={form.rules} onChange={set("rules")} maxLength={LIMITS.rules} aria-label="Reglas" />
             <small className="muted">Puedes pegar las que prepares en el <Link href="/retos#generador" className="move-link">generador de reglas</Link>.</small>
-          </label>
-          <p className="small muted" style={{ margin: 0 }}>Con vidas, cada Pokémon que muere resta una. Al llegar a 0, el jugador queda eliminado. En Soul Link, cuando un Pokémon muere, cae también el de la misma ruta de los demás.</p>
+          </details>
+          <p className="small muted" style={{ margin: 0 }}>Con vidas, cada muerte resta una; a 0 el jugador queda eliminado. En Soul Link, cae también el Pokémon de la misma ruta de los demás.</p>
           <button className="btn btn-gold btn-block" disabled={busy}>{busy ? "Creando…" : "Crear sala"}</button>
         </form>
       </section>
@@ -88,7 +89,7 @@ export default function Lobby() {
 
 function RoomList({ title, rooms, empty, onJoin, loading }: { title: string; rooms: RoomSummary[]; empty: string; onJoin: (d: Record<string, unknown>) => void; loading: boolean }) {
   return (
-    <section style={{ marginBottom: 20 }}>
+    <section className="panel panel-pad room-section">
       <h2 className="section-title">{title}</h2>
       {loading ? <p className="muted small">Cargando…</p> : rooms.length === 0 ? <p className="muted small">{empty}</p> : (
         <div className="cards-sm">

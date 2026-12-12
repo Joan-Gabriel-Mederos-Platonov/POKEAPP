@@ -5,6 +5,11 @@ import { TIERS, STAT_SHORT } from "@/lib/competitive";
 import { NATURES, tierList } from "@/lib/competitive-server";
 import TierBrowser from "./TierBrowser";
 import StatCalculator from "./StatCalculator";
+import itemsData from "@/data/items.json";
+import { Comparer, Explorer, Glossary, ItemFinder, NatureFilter, TeamCoverage, Tip, type CompItem } from "./CompTools";
+
+const ITEM_CATS = new Set(["Objetos equipables", "Potenciadores de tipo", "Potenciadores de combate", "Objetos elección", "Pañuelos", "Gemas", "Mentas", "Tablas", "Teralitos", "Bayas de resistencia", "Bayas de apuro", "Bayas curativas", "Otras bayas", "Objetos perjudiciales", "Megapiedras"]);
+const ITEMS_COMP: CompItem[] = (itemsData as CompItem[]).filter((i) => ITEM_CATS.has(i.cat)).map((i) => ({ id: i.id, name: i.name, cat: i.cat, text: i.text }));
 
 export const metadata: Metadata = { title: "Competitivo" };
 
@@ -62,7 +67,12 @@ export default function CompetitivePage() {
         <a href="#guia" className="chip">Guía</a>
         <a href="#tiers" className="chip">Tiers</a>
         <a href="#naturalezas" className="chip">Naturalezas</a>
+        <a href="#explorador" className="chip">Explorador</a>
+        <a href="#comparador" className="chip">Comparador</a>
+        <a href="#equipo" className="chip">Tu equipo</a>
         <a href="#calculadora" className="chip">Calculadora</a>
+        <a href="#objetos" className="chip">Objetos</a>
+        <a href="#glosario" className="chip">Glosario</a>
       </nav>
 
       <section id="guia" className="block">
@@ -128,12 +138,50 @@ export default function CompetitivePage() {
         </div>
       </section>
 
+      <section id="explorador" className="block">
+        <h2 className="block-title">Explorador de Pokémon</h2>
+        <div className="panel panel-pad">
+          <p className="small muted" style={{ marginTop: 0 }}>Elige un Pokémon y verás su tier, sus estadísticas base, lo que le hace daño y los sets de ejemplo.</p>
+          <Explorer />
+        </div>
+      </section>
+
+      <section id="comparador" className="block">
+        <h2 className="block-title">Comparador</h2>
+        <div className="panel panel-pad">
+          <p className="small muted" style={{ marginTop: 0 }}>Pon dos Pokémon cara a cara: <Tip t="Speed tie">quién es más rápido</Tip>, quién aguanta más y quién pega más fuerte.</p>
+          <Comparer />
+        </div>
+      </section>
+
+      <section id="equipo" className="block">
+        <h2 className="block-title">Debilidades de tu equipo</h2>
+        <div className="panel panel-pad">
+          <p className="small muted" style={{ marginTop: 0 }}>Elige hasta 6 Pokémon y mira qué multiplicador recibe cada uno de cada tipo. Los tipos marcados en rojo golpean a varios a la vez sin que nadie los aguante.</p>
+          <TeamCoverage />
+        </div>
+      </section>
+
       <section id="calculadora" className="block">
         <h2 className="block-title">Calculadora de estadísticas</h2>
         <div className="panel panel-pad">
         <p className="small muted" style={{ marginTop: 0 }}>Elige un Pokémon, el nivel, la naturaleza y reparte EVs e IVs. Verás las estadísticas finales como en el juego.</p>
         <StatCalculator natures={NATURES} />
         </div>
+      </section>
+
+      <section id="objetos" className="block">
+        <h2 className="block-title">Buscador de objetos y naturalezas</h2>
+        <div className="panel panel-pad">
+          <ItemFinder items={ITEMS_COMP} />
+          <h3 className="mini-head" style={{ marginTop: 22 }}>Filtro de naturalezas</h3>
+          <NatureFilter natures={NATURES} />
+        </div>
+      </section>
+
+      <section id="glosario" className="block">
+        <h2 className="block-title">Glosario</h2>
+        <div className="panel panel-pad"><Glossary /></div>
       </section>
     </main>
   );

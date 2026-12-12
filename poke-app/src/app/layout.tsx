@@ -5,6 +5,16 @@ import { getViewer } from "@/lib/auth";
 import Link from "next/link";
 import Header from "@/components/Header";
 import PwaSetup from "@/components/PwaSetup";
+import Walker from "@/components/Walker";
+import { db } from "@/lib/supabase";
+
+// Favoritos de los miembros para el Pokémon que pasea (si falla, simplemente no sale ninguno)
+async function otherFavorites(): Promise<number[]> {
+  try {
+    const { data } = await db().from("members").select("favorite_pokemon").not("favorite_pokemon", "is", null).limit(60);
+    return [...new Set((data ?? []).map((r: { favorite_pokemon: number | null }) => r.favorite_pokemon).filter((n): n is number => typeof n === "number"))];
+  } catch { return []; }
+}
 
 const display = Sora({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
 const body = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
@@ -33,6 +43,7 @@ const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.docum
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { member, adminView, flags, access } = await getViewer();
+  const favorites = access === "ok" && member ? await otherFavorites() : [];
   return (
     <html lang="es" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
@@ -47,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {access === "ok" && <Header profile={member} />}
         <div id="contenido" tabIndex={-1}>{children}</div>
+        {access === "ok" && member && <Walker mine={member.favorite_pokemon} others={favorites.filter((f) => f !== member.favorite_pokemon)} />}
         <PwaSetup />
       </body>
     </html>
