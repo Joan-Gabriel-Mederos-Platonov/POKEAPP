@@ -180,7 +180,7 @@ export default async function HomePage() {
             <div className="pv-badges">{d.pokemon.types.map((t: TypeId) => <TypeBadge key={t} type={t} small />)}</div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={artworkUrl(d.pokemon.id)} alt={d.pokemon.name} width={150} height={150} className="daily-art" />
+          <img loading="lazy" decoding="async" src={artworkUrl(d.pokemon.id)} alt={d.pokemon.name} width={150} height={150} className="daily-art" />
         </Link>
       </section>
 

@@ -24,7 +24,7 @@ export default function PokemonPicker({ value, onChange, placeholder = "Escribe 
     <div className="poke-picker" style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", minWidth: 0 }}>
       {value ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={spriteUrl(value)} alt="" width={36} height={36} style={{ imageRendering: "pixelated", flex: "none" }} />
+        <img loading="lazy" decoding="async" src={spriteUrl(value)} alt="" width={36} height={36} style={{ imageRendering: "pixelated", flex: "none" }} />
       ) : null}
       <input
         className="input"

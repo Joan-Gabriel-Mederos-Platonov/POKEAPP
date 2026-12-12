@@ -61,3 +61,21 @@ export async function gamesApi<T = Record<string, unknown>>(action: string, data
     return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
   }
 }
+
+export async function sharedApi<T = Record<string, unknown>>(action: string, data: Record<string, unknown> = {}): Promise<ApiResult & Partial<T>> {
+  try {
+    const res = await fetch("/api/teams/shared", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    return (await res.json()) as ApiResult & Partial<T>;
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
+  }
+}
+
+export async function calendarApi<T = Record<string, unknown>>(action: string, data: Record<string, unknown> = {}): Promise<ApiResult & Partial<T>> {
+  try {
+    const res = await fetch("/api/calendar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
+    return (await res.json()) as ApiResult & Partial<T>;
+  } catch {
+    return { ok: false, error: "No hay conexión. Inténtalo de nuevo." } as ApiResult & Partial<T>;
+  }
+}

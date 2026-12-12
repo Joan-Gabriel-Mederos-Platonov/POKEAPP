@@ -49,7 +49,7 @@ export function Explorer() {
           <div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={spriteUrl(mon.id)} alt="" width={72} height={72} style={{ imageRendering: "pixelated" }} />
+              <img loading="lazy" decoding="async" src={spriteUrl(mon.id)} alt="" width={72} height={72} style={{ imageRendering: "pixelated" }} />
               <div>
                 <Link href={`/pokedex/${mon.id}`} className="move-link"><b style={{ fontSize: "1.1rem" }}>{mon.name}</b></Link>
                 <div style={{ display: "flex", gap: 4, marginTop: 4, alignItems: "center" }}>{mon.types.map((t) => <TypeBadge key={t} type={t} small />)}{data?.tier && <span className="pill teal">{data.tier}</span>}</div>

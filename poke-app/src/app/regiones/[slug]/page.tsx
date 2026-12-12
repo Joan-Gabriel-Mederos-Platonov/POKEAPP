@@ -65,7 +65,7 @@ export default async function RegionPage({ params }: Params) {
           </div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="art" src={artworkUrl(r.mascot)} alt="" width={300} height={300} />
+        <img loading="lazy" decoding="async" className="art" src={artworkUrl(r.mascot)} alt="" width={300} height={300} />
       </section>
 
       <div className="grid region-top">
