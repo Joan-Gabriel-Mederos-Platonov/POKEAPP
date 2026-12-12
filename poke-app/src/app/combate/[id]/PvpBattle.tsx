@@ -1,0 +1,78 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { battlesApi } from "@/lib/client-api";
+import { initialState, reduce, swapSides } from "@/lib/battle/protocol";
+import { PVP_POLL_MS, pvpFormatName, type BattleView } from "@/lib/pvp";
+import { BattleBoard } from "../BattleView";
+
+export default function PvpBattle({ id }: { id: string }) {
+  const [view, setView] = useState<BattleView | null>(null);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const seq = useRef<number | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await battlesApi<{ battle: BattleView; same: boolean }>("state", { id, seq: seq.current ?? undefined });
+    if (!r.ok) { setError(r.error ?? "Error del servidor."); return; }
+    if (r.same || !r.battle) return;
+    seq.current = r.battle.seq;
+    setView(r.battle);
+    setError("");
+  }, [id]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, PVP_POLL_MS);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const state = useMemo(() => {
+    if (!view) return initialState();
+    return reduce(initialState(), view.side === "p2" ? swapSides(view.log) : view.log);
+  }, [view]);
+  const request = useMemo(() => (view?.request ? JSON.parse(view.request) : null), [view]);
+
+  const act = async (action: string, extra: Record<string, unknown> = {}) => {
+    setSending(true); setActionError("");
+    const r = await battlesApi<{ seq: number }>(action, { id, ...extra });
+    setSending(false);
+    if (!r.ok) { setActionError(r.error ?? "Error del servidor."); return; }
+    seq.current = null;
+    await load();
+  };
+
+  if (error && !view) return <section className="panel panel-pad" style={{ marginTop: 14 }}><p style={{ margin: 0 }}>{error}</p></section>;
+  if (!view) return <p className="muted small" style={{ marginTop: 14 }}>Cargando el combate…</p>;
+
+  const finished = view.status === "finished";
+  const waitingText = sending ? "Enviando…" : view.chosen ? `Has elegido. Esperando a ${view.opponent}…` : request?.wait ? `Esperando a ${view.opponent}…` : `Esperando a ${view.opponent}…`;
+
+  return (
+    <>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap", margin: "8px 0 14px" }}>
+        <h1 style={{ margin: 0, fontSize: "1.6rem" }}>{view.me} <span className="muted" style={{ fontWeight: 500 }}>contra</span> {view.opponent}</h1>
+        <span className="small muted">{pvpFormatName(view.format)} · código <span className="mono">{view.code}</span></span>
+      </div>
+      {actionError && <p className="small" style={{ color: "var(--danger)" }}>{actionError}</p>}
+      <BattleBoard
+        state={state} request={request} canAct={!finished && !view.chosen && !sending && !!request}
+        waitingText={waitingText}
+        onChoose={(c) => act("choose", { choice: c })}
+        finished={finished ? (
+          <div style={{ textAlign: "center" }}>
+            <h2 style={{ margin: "4px 0 6px" }}>{view.winner === "me" ? "¡Has ganado! 🎉" : view.winner === "tie" ? "Empate" : `Ha ganado ${view.opponent}`}</h2>
+            <p className="small muted">Combate terminado en {view.turn} turnos.</p>
+            <Link href="/combate?modo=miembros" className="btn btn-gold">Volver a combates</Link>
+          </div>
+        ) : undefined}
+        footer={<>
+          {view.canClaim && <button type="button" className="btn btn-gold" onClick={() => act("claim")}>Reclamar la victoria</button>}
+          <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm("¿Seguro que quieres rendirte?")) act("forfeit"); }}>Rendirse</button>
+        </>}
+        notice={view.canClaim ? <p className="small" style={{ textAlign: "center", color: "var(--yellow)" }}>{view.opponent} lleva más de 3 minutos sin jugar. Puedes reclamar la victoria.</p> : null}
+      />
+    </>
+  );
+}

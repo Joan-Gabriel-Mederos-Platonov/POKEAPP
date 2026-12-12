@@ -122,7 +122,7 @@ export function reduce(state: BState, chunk: string): BState {
           const after = Math.round((cond.hp / cond.maxhp) * 100);
           setMon(a, { hp: cond.hp, maxhp: cond.maxhp, status: cond.fainted ? "" : cond.status, fainted: cond.fainted });
           const diff = Math.abs(before - after);
-          if (cmd === "-damage") add(`${Who(a)} perdió un ${diff} % de vida${from ? ` por ${fromText(from)}` : ""}.`, a.startsWith("p1") ? "bad" : "good");
+          if (cmd === "-damage" && diff > 0) add(`${Who(a)} perdió un ${diff} % de vida${from ? ` por ${fromText(from)}` : ""}.`, a.startsWith("p1") ? "bad" : "good");
           else if (cmd === "-heal") add(`${Who(a)} recuperó vida${from ? ` gracias a ${fromText(from)}` : ""}.`, a.startsWith("p1") ? "good" : "bad");
         }
         break;
@@ -178,4 +178,13 @@ export function reduce(state: BState, chunk: string): BState {
     }
   }
   return s;
+}
+
+/** Cambia p1 por p2 en el protocolo, para que el jugador 2 se vea siempre abajo (como "p1"). */
+export function swapSides(text: string): string {
+  const sw = (n: string) => (n === "1" ? "2" : "1");
+  return text.split("\n").map((line) => {
+    if (!line.startsWith("|") || line.startsWith("|request|")) return line;
+    return line.split("|").map((f) => f.replace(/^p([12])(?=[a-d]?:|$)/, (_, n) => `p${sw(n)}`).replace(/\[of\] p([12])/, (_, n) => `[of] p${sw(n)}`)).join("|");
+  }).join("\n");
 }

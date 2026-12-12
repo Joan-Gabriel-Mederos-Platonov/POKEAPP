@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADMIN_KEY, adminApi } from "@/lib/client-api";
 
-const EXTRA = [{ href: "/equipos", label: "Teambuilder" }, { href: "/combate", label: "Combate contra la IA" }, { href: "/competitivo", label: "Competitivo" }, { href: "/nuzlocke", label: "Salas de Nuzlocke" }, { href: "/retos", label: "Retos" }, { href: "/hackroms", label: "Hackroms" }];
-const SOON = ["Combates entre miembros"];
+const EXTRA = [{ href: "/equipos", label: "Teambuilder" }, { href: "/combate", label: "Combates" }, { href: "/competitivo", label: "Competitivo" }, { href: "/nuzlocke", label: "Salas de Nuzlocke" }, { href: "/retos", label: "Retos" }, { href: "/hackroms", label: "Hackroms" }];
+const SOON: string[] = [];
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> };
 
