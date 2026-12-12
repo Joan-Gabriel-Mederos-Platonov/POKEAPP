@@ -274,7 +274,13 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
               </div>
             </>
           )}
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            {draft.id && !dirty && set.species > 0 && (
+              <>
+                <Link href={`/competitivo/dano?team=${draft.id}&slot=${slot}&as=att`} className="btn">Calcular daño como atacante</Link>
+                <Link href={`/competitivo/dano?team=${draft.id}&slot=${slot}&as=def`} className="btn">Calcular daño como defensor</Link>
+              </>
+            )}
             <button type="button" className="btn btn-danger" onClick={() => { edit((d) => ({ ...d, sets: d.sets.filter((_, i) => i !== slot) })); setSlot(Math.max(0, slot - 1)); }}>Quitar del equipo</button>
           </div>
         </section>
