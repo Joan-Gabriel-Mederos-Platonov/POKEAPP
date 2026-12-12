@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { battlesApi, teamsApi } from "@/lib/client-api";
-import { PVP_FORMATS, pvpFormatName, type BattleSummary } from "@/lib/pvp";
+import { PVP_FORMATS, pvpFormatName, type BattleSummary, type LiveBattle } from "@/lib/pvp";
 import { importTeam, teamProblems, type SavedTeam } from "@/lib/teams";
 import { pokemonName } from "@/components/PokemonPicker";
 import GenPicker from "@/components/GenPicker";
@@ -30,7 +30,7 @@ function TeamSelect({ teams, value, onChange }: { teams: SavedTeam[]; value: str
 
 export default function PvpLobby() {
   const router = useRouter();
-  const [data, setData] = useState<{ open: BattleSummary[]; mine: BattleSummary[]; me: string } | null>(null);
+  const [data, setData] = useState<{ open: BattleSummary[]; mine: BattleSummary[]; live: LiveBattle[]; me: string } | null>(null);
   const [teams, setTeams] = useState<SavedTeam[]>([]);
   const [format, setFormat] = useState("gen9randombattle");
   const [gen, setGen] = useState(0);
@@ -43,9 +43,9 @@ export default function PvpLobby() {
   const waiting = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
-    const r = await battlesApi<{ open: BattleSummary[]; mine: BattleSummary[]; me: string }>("list");
+    const r = await battlesApi<{ open: BattleSummary[]; mine: BattleSummary[]; live: LiveBattle[]; me: string }>("list");
     if (!r.ok) { setMsg({ text: r.error ?? "Error del servidor.", bad: true }); return; }
-    const d = { open: r.open ?? [], mine: r.mine ?? [], me: r.me ?? "" };
+    const d = { open: r.open ?? [], mine: r.mine ?? [], live: r.live ?? [], me: r.me ?? "" };
     // Si alguien acepta uno de mis retos, entro directamente
     const accepted = d.mine.find((b) => b.status === "active" && waiting.current.has(b.id));
     waiting.current = new Set(d.open.filter((b) => b.p1.id === d.me).map((b) => b.id));
@@ -82,6 +82,7 @@ export default function PvpLobby() {
   const others = data?.open.filter((b) => b.p1.id !== data.me) ?? [];
   const active = data?.mine.filter((b) => b.status === "active") ?? [];
   const finished = data?.mine.filter((b) => b.status === "finished") ?? [];
+  const live = data?.live.filter((b) => !b.mine) ?? [];
 
   return (
     <div className="pvp">
@@ -157,6 +158,22 @@ export default function PvpLobby() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="panel panel-pad" style={{ marginTop: 14 }}>
+        <h2 className="section-title">Combates en directo</h2>
+        {data === null ? <p className="small muted">Cargando…</p> : live.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Ahora mismo no hay combates en curso. Cuando alguien juegue, podrás verlo desde aquí.</p> : (
+          <div className="pvp-list">
+            {live.map((b) => (
+              <Link key={b.id} href={`/combate/ver/${b.id}`} className="card pvp-row">
+                <span><b>{b.p1.name}</b> contra <b>{b.p2.name}</b></span>
+                <span className="small muted">{pvpFormatName(b.format)} · turno {b.turn} · {ago(b.updated_at)}</span>
+                <span className="btn">👁 Ver</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        <p className="small muted" style={{ marginBottom: 0 }}>Solo se ve el combate, sin las elecciones pendientes de cada jugador.</p>
       </section>
 
       {finished.length > 0 && (

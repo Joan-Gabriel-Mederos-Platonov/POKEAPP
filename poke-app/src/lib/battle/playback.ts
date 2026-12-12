@@ -15,9 +15,9 @@ export type Playback = { state: BState; fx: Fx | null; busy: boolean };
  */
 export type FxRunner = { current: ((fx: Fx, state: BState) => Promise<void> | void) | null };
 
-export function useBattlePlayback(log: string, { instantFirst = false, onFx, runner }: { instantFirst?: boolean; onFx?: (fx: Fx) => void; runner?: FxRunner } = {}): Playback {
-  const [view, setView] = useState<Playback>({ state: initialState(), fx: null, busy: false });
-  const st = useRef<BState>(initialState());
+export function useBattlePlayback(log: string, { instantFirst = false, onFx, runner, spectator = false }: { instantFirst?: boolean; onFx?: (fx: Fx) => void; runner?: FxRunner; spectator?: boolean } = {}): Playback {
+  const [view, setView] = useState<Playback>({ state: initialState(spectator), fx: null, busy: false });
+  const st = useRef<BState>(initialState(spectator));
   const lines = useRef<string[]>([]);
   const idx = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,7 +31,7 @@ export function useBattlePlayback(log: string, { instantFirst = false, onFx, run
     // Otro combate (el registro ha encogido): empezar de cero
     if (next.length < idx.current) {
       if (timer.current) clearTimeout(timer.current);
-      timer.current = null; st.current = initialState(); idx.current = 0; first.current = true;
+      timer.current = null; st.current = initialState(spectator); idx.current = 0; first.current = true;
     }
     lines.current = next;
     // Ojo: aquí NO se respeta "reducir movimiento" del sistema: las animaciones son lo esencial del combate

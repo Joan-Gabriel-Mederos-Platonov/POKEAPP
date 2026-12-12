@@ -71,9 +71,9 @@ export function startSim(format: string, p1: { name: string; team: string }, p2:
   const { base, gen } = splitFormat(format);
   let formatid = base;
   let t1 = pack(p1.team), t2 = pack(p2.team);
-  if (gen && base === "gen9randombattle") {
+  if (gen && (base === "gen9randombattle" || base === "gen9randomdoublesbattle")) {
     // Random Battle limitado a una generación: equipos al azar solo con esos Pokémon
-    formatid = "gen9customgame";
+    formatid = base === "gen9randombattle" ? "gen9customgame" : "gen9doublescustomgame";
     t1 = Teams.pack(genRandomTeam(Teams, Dex, gen, 6));
     t2 = Teams.pack(genRandomTeam(Teams, Dex, gen, 6));
   }
@@ -93,6 +93,6 @@ export function validateTeam(format: string, text: string): string[] {
   const team = Teams.import(text);
   if (!team?.length) return ["El equipo está vacío."];
   const { base } = splitFormat(format);
-  if (base === "gen9customgame") return [];
+  if (base === "gen9customgame" || base === "gen9doublescustomgame") return [];
   return TeamValidator.get(base).validateTeam(team) ?? [];
 }

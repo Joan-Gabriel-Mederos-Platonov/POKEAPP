@@ -76,9 +76,9 @@ export function useBattleMusic(seed: string, started: boolean, result: "win" | "
 
 const WEATHER_CLASS: Record<string, string> = { sol: "sun", "sol intenso": "sun", lluvia: "rain", diluvio: "rain", "tormenta de arena": "sand", nieve: "snow", granizo: "snow" };
 
-export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner }: {
+export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner, spectator }: {
   state: BState; request: Request | null; canAct: boolean; waitingText: string; onChoose: (c: string) => void;
-  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner;
+  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner; spectator?: boolean;
 }) {
   const sceneInfo = SCENES.find((x) => x.id === scene) ?? SCENES[0];
   const [tera, setTera] = useState(false);
@@ -120,8 +120,8 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
         </BattleStage>
         {(state.hazards.p1.length > 0 || state.hazards.p2.length > 0) && (
           <div className="small b-hazards">
-            {state.hazards.p2.length > 0 && <span className="b-chip">Lado rival: {state.hazards.p2.map((h) => moveName(h)).join(", ")}</span>}
-            {state.hazards.p1.length > 0 && <span className="b-chip">Tu lado: {state.hazards.p1.map((h) => moveName(h)).join(", ")}</span>}
+            {state.hazards.p2.length > 0 && <span className="b-chip">{spectator ? `Lado de ${state.names.p2}` : "Lado rival"}: {state.hazards.p2.map((h) => moveName(h)).join(", ")}</span>}
+            {state.hazards.p1.length > 0 && <span className="b-chip">{spectator ? `Lado de ${state.names.p1}` : "Tu lado"}: {state.hazards.p1.map((h) => moveName(h)).join(", ")}</span>}
           </div>
         )}
         {notice}
