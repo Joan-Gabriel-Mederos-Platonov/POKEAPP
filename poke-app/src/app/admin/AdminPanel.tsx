@@ -189,7 +189,8 @@ function AdminLogin({ onDone, blocked }: { onDone: () => void; blocked?: string 
   const [error, setError] = useState(blocked ?? "");
   const [busy, setBusy] = useState(false);
   return (
-    <div className="panel" style={{ maxWidth: 420, margin: "40px auto", padding: 24 }}>
+    <div style={{ minHeight: "calc(100dvh - 240px)", display: "grid", placeItems: "center", padding: "20px 0" }}>
+    <div className="panel" style={{ width: "100%", maxWidth: 420, padding: 24 }}>
       <div className="label">Poke KBT</div>
       <h1 style={{ margin: "6px 0 14px" }}>Administrador</h1>
       <form onSubmit={async (e) => {
@@ -204,6 +205,7 @@ function AdminLogin({ onDone, blocked }: { onDone: () => void; blocked?: string 
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-gold btn-block" disabled={busy}>Entrar al panel</button>
       </form>
+    </div>
     </div>
   );
 }

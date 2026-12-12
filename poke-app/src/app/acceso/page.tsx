@@ -19,7 +19,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20 }}>
+    <main style={{ minHeight: "calc(100dvh - 120px)", display: "grid", placeItems: "center", padding: 20 }}>
       <AccessCard next={safeNext} problem={configProblem()} />
     </main>
   );
