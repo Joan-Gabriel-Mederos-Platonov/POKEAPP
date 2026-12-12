@@ -278,14 +278,14 @@ a.poke-card:hover img { transform: scale(1.08) translateY(-2px); }
     radial-gradient(520px 420px at 78% 50%, color-mix(in srgb, var(--t1) 42%, transparent), transparent 70%),
     radial-gradient(420px 320px at 100% 100%, color-mix(in srgb, var(--t2) 30%, transparent), transparent 70%),
     var(--panel);
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 20px; align-items: center; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 24px; align-items: center; box-shadow: var(--shadow);
 }
 .poster .bigdex {
   position: absolute; right: 18px; bottom: -34px; z-index: -1; font-family: var(--font-mono); font-weight: 800; font-size: 10rem; line-height: 1;
   color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--text) 10%, transparent); letter-spacing: -.04em; user-select: none;
 }
 .poster h1 { font-size: 3.2rem; margin: 8px 0 2px; }
-.poster .art { width: 100%; max-width: 340px; margin: 0 auto; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .45)); }
+.poster .art { width: 100%; max-width: 380px; justify-self: center; margin: 0 auto; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .45)); }
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .fact { background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px); }
 .fact span { display: block; font-size: .72rem; color: var(--muted); font-weight: 600; }
@@ -930,3 +930,14 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .tip { border-bottom: 1px dotted var(--muted); cursor: help; position: relative; }
 .glos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 @media (max-width: 760px) { .comp-two { grid-template-columns: 1fr; } }
+
+/* Ficha de Pokémon: filas de la misma altura, columnas iguales y sin huecos */
+.dex-trio { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.dex-trio > .panel { display: flex; flex-direction: column; min-width: 0; }
+.dex-fill { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.dex-ability, .dex-weak { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 40%, transparent); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.dex-weak > span { width: auto !important; }
+.dex-weak > div { display: flex; gap: 4px; flex-wrap: wrap; }
+.dex-block { margin-top: 14px; }
+.dex-trio .stat-row:last-child { margin-bottom: 0; }
+@media (max-width: 1000px) { .dex-trio { grid-template-columns: 1fr; } }
