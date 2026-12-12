@@ -1525,3 +1525,11 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .skel-line { height: 16px; width: min(520px, 90%); margin-bottom: 22px; }
 .skel-block { height: 280px; width: 100%; }
 @keyframes skel { to { background-position: -200% 0; } }
+
+/* Pie común: «Hecho por Rusito para el equipo KBT» */
+.site-foot { max-width: var(--page-w, 1240px); margin: 64px auto 0; padding: 0 20px 36px; text-align: center; }
+.site-foot p { margin: 14px 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: .74rem; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.site-foot b { color: var(--text); font-weight: 800; }
+.foot-rule { position: relative; height: 1px; background: linear-gradient(90deg, transparent, var(--border-strong, var(--border)) 20%, var(--border-strong, var(--border)) 80%, transparent); }
+.foot-rule i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; background: var(--red-1); transform: translate(-50%, -50%) rotate(45deg); }
+@media (max-width: 860px) { .site-foot p { letter-spacing: .16em; font-size: .68rem; } }
