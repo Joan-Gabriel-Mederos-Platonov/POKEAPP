@@ -265,8 +265,21 @@ export default async function HomePage() {
     },
   };
 
-  const card = (s: Section) => (
-    <Link key={s.id} prefetch={false} href={s.href} className="card pv-card">
+  // Color de acento y Pokémon de marca de agua de cada tarjeta (solo decoración).
+  const ACC: Record<string, [string, number]> = {
+    pokedex: ["#ef4444", 25], regiones: ["#22c55e", 6], tipos: ["#a855f7", 150], movimientos: ["#f97316", 68],
+    objetos: ["#eab308", 143], estados: ["#06b6d4", 131], habilidades: ["#ec4899", 94], naturalezas: ["#84cc16", 133],
+    combate: ["#ef4444", 6], equipos: ["#3b82f6", 149], torneos: ["#f59e0b", 384], competitivo: ["#8b5cf6", 445],
+    nuzlocke: ["#64748b", 92], shiny: ["#facc15", 130], retos: ["#14b8a6", 448], hackroms: ["#f43f5e", 137],
+    compartidos: ["#0ea5e9", 39], calendario: ["#22d3ee", 175], intercambios: ["#10b981", 235], trivia: ["#d946ef", 202],
+    ranking: ["#f97316", 289], adivina: ["#6366f1", 201], siluetas: ["#94a3b8", 150],
+  };
+  const card = (s: Section, i = 0) => (
+    <Link key={s.id} prefetch={false} href={s.href} className="card pv-card" style={{ "--acc": ACC[s.id]?.[0] ?? "var(--red-1)", "--i": i % 6 } as React.CSSProperties}>
+      {ACC[s.id] && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={spriteUrl(ACC[s.id][1])} alt="" width={96} height={96} loading="lazy" decoding="async" className="px pv-mark" aria-hidden="true" />
+      )}
       <div className="pv-head"><h3>{s.title}</h3><span className="go" aria-hidden="true">→</span></div>
       <p className="small muted pv-text">{s.text}</p>
       <div className="pv-body">{preview[s.id]?.body}</div>
@@ -307,9 +320,9 @@ export default async function HomePage() {
           <h2 className="block-title"><span className="block-num mono">{String(gi + 1).padStart(2, "0")}</span>{g.title}</h2>
           <p className="block-lead">{g.text}</p>
           <div className="cards">
-            {SECTIONS.filter((s) => s.group === g.id).map(card)}
+            {SECTIONS.filter((s) => s.group === g.id).sort((a, b) => a.title.localeCompare(b.title, "es")).map((s, i) => card(s, i))}
             {g.id === "comunidad" && (
-              <a href="#miembros" className="card pv-card">
+              <a href="#miembros" className="card pv-card" style={{ "--acc": "#f59e0b", "--i": 5 } as React.CSSProperties}>
                 <div className="pv-head"><h3>Miembros</h3><span className="go" aria-hidden="true">↓</span></div>
                 <p className="small muted pv-text">Los entrenadores del equipo KBT, con su frase, tipo favorito y equipo soñado.</p>
                 <div className="pv-body">
