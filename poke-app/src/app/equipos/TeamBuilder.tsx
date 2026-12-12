@@ -31,7 +31,12 @@ export default function TeamBuilder({ natures }: { natures: Nature[] }) {
   const [pool, setPool] = useState<Record<number, string[]>>({});
 
   const load = () => teamsApi<{ teams: SavedTeam[] }>("list").then((r) => {
-    if (r.ok) setTeams(r.teams ?? []);
+    if (r.ok) {
+      setTeams(r.teams ?? []);
+      const want = new URLSearchParams(window.location.search).get("id");
+      const t = want ? (r.teams ?? []).find((x) => x.id === want) : null;
+      if (t) { setDraft({ id: t.id, name: t.name, format: t.format, sets: importTeam(t.data).sets }); setSlot(0); setDirty(false); window.history.replaceState(null, "", "/equipos"); }
+    }
     else { setTeams([]); setMsg({ text: r.error ?? "Error del servidor.", bad: true }); }
   });
   useEffect(() => { load(); }, []);
