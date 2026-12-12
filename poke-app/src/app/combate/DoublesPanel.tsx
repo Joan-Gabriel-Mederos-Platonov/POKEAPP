@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { activeMons, type BMon, type BState, type Request } from "@/lib/battle/protocol";
 import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
+import { GimmickPicker, MoveGrid, gimmickSuffix, ownPokes, type Gimmick } from "./battle-ui";
 import { abilityName, dexIdFromSd, itemName, moveName, moveType, toId } from "@/lib/teams";
 
 const hpColor = (p: number) => (p > 50 ? "var(--ok)" : p > 20 ? "#e9b100" : "var(--danger)");
@@ -51,7 +52,7 @@ export default function DoublesPanel({ req, state, onChoose, onUndoChange }: {
   const n: number = req.active?.length ?? req.forceSwitch?.length ?? 2;
   const [picks, setPicks] = useState<string[]>([]);
   const [moveSel, setMoveSel] = useState<number | null>(null);
-  const [tera, setTera] = useState(false);
+  const [gimmick, setGimmick] = useState<Gimmick>("");
   const [order, setOrder] = useState<number[]>([]);
   const sent = useRef(false);
 
@@ -75,9 +76,9 @@ export default function DoublesPanel({ req, state, onChoose, onUndoChange }: {
   const back = () => {
     let p = [...picks];
     do { p.pop(); } while (p.length > 0 && autoPick(req, p.length, p) !== null);
-    setPicks(p); setMoveSel(null); setTera(false); sent.current = false;
+    setPicks(p); setMoveSel(null); setGimmick(""); sent.current = false;
   };
-  const push = (c: string) => { setPicks([...full, c]); setMoveSel(null); setTera(false); };
+  const push = (c: string) => { setPicks([...full, c]); setMoveSel(null); setGimmick(""); };
 
   // —— Elegir qué Pokémon llevar (VGC: 4 de 6) y en qué orden: los dos primeros salen al campo ——
   if (req.teamPreview) {
@@ -131,9 +132,9 @@ export default function DoublesPanel({ req, state, onChoose, onUndoChange }: {
         <div className="label" style={{ marginBottom: 8 }}>¿A quién ataca {me?.name}?</div>
         <div className="b-switch">
           {opts.map((o) => (
-            <button key={o.loc} type="button" className="b-sw" onClick={() => push(`${base} ${o.loc}${tera ? " terastallize" : ""}`)}><MonCard m={o.m} label={o.label} /></button>
+            <button key={o.loc} type="button" className="b-sw" onClick={() => push(`${base} ${o.loc}${gimmickSuffix(gimmick)}`)}><MonCard m={o.m} label={o.label} /></button>
           ))}
-          {opts.length === 0 && <button type="button" className="b-sw" onClick={() => push(`${base}${tera ? " terastallize" : ""}`)}><span className="b-sw-name">Sin objetivo</span></button>}
+          {opts.length === 0 && <button type="button" className="b-sw" onClick={() => push(`${base}${gimmickSuffix(gimmick)}`)}><span className="b-sw-name">Sin objetivo</span></button>}
         </div>
         <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setMoveSel(null)}>Elegir otra jugada</button>
       </>
@@ -149,23 +150,10 @@ export default function DoublesPanel({ req, state, onChoose, onUndoChange }: {
       </div>
       {!forceSwitch && act && (
         <>
-          <div className="b-moves">
-            {act.moves.map((m: { id: string; move: string; pp: number; maxpp: number; disabled?: boolean; target?: string }, k: number) => {
-              const t = moveType(toId(m.id));
-              return (
-                <button key={k} type="button" className="b-move" style={{ "--mt": typeColor(t) } as React.CSSProperties} disabled={!!m.disabled || m.pp === 0}
-                  onClick={() => (NEEDS_TARGET.has(String(m.target ?? "")) ? setMoveSel(k) : push(`move ${k + 1}${tera ? " terastallize" : ""}`))}>
-                  <b>{moveName(toId(m.id))}</b>
-                  <span>{typeName(t)}{m.maxpp ? ` · PP ${m.pp}/${m.maxpp}` : ""}</span>
-                </button>
-              );
-            })}
-          </div>
-          {act.canTerastallize && !teraUsed && (
-            <label className="b-teracheck small">
-              <input type="checkbox" checked={tera} onChange={(e) => setTera(e.target.checked)} /> Teracristalizar al tipo <b style={{ color: typeColor(toId(act.canTerastallize)) }}>{typeName(toId(act.canTerastallize))}</b>
-            </label>
-          )}
+          <MoveGrid moves={act.moves} mon={me ?? null} own={me ? ownPokes(req).get(me.key) : undefined} gimmick={gimmick}
+            foe={foes.filter((f) => f && !f.fainted).length === 1 ? foes.find((f) => f && !f.fainted) ?? null : null}
+            onPick={(k) => (NEEDS_TARGET.has(String(act.moves[k].target ?? "")) ? setMoveSel(k) : push(`move ${k + 1}${gimmickSuffix(gimmick)}`))} />
+          <GimmickPicker act={{ ...act, canTerastallize: teraUsed ? undefined : act.canTerastallize, canDynamax: false }} gimmick={gimmick} setGimmick={setGimmick} />
         </>
       )}
       <div className="label" style={{ margin: "14px 0 8px" }}>{revive ? "Elige un Pokémon debilitado" : forceSwitch ? "Elige quién sale" : trapped ? "No puedes cambiar" : "Cambiar"}</div>

@@ -14,6 +14,8 @@ export default function PvpBattle({ id }: { id: string }) {
   const [sending, setSending] = useState(false);
   const [actionError, setActionError] = useState("");
   const seq = useRef<number | null>(null);
+  const [, setTick] = useState(0);
+  useEffect(() => { const i = setInterval(() => setTick((n) => n + 1), 20_000); return () => clearInterval(i); }, []);
 
   const load = useCallback(async () => {
     const r = await battlesApi<{ battle: BattleView; same: boolean }>("state", { id, seq: seq.current ?? undefined });
@@ -51,6 +53,7 @@ export default function PvpBattle({ id }: { id: string }) {
   if (!view) return <p className="muted small" style={{ marginTop: 14 }}>Cargando el combate…</p>;
 
   const finished = finishedNow;
+  const idleMin = Math.floor((Date.now() - new Date(view.updated_at).getTime()) / 60000);
   const waitingText = sending ? "Enviando…" : view.chosen ? `Has elegido. Esperando a ${view.opponent}…` : request?.wait ? `Esperando a ${view.opponent}…` : `Esperando a ${view.opponent}…`;
 
   return (
@@ -72,10 +75,11 @@ export default function PvpBattle({ id }: { id: string }) {
           </div>
         ) : undefined}
         footer={<>
+          {view.chosen && view.status === "active" && <button type="button" className="btn" disabled={sending} onClick={() => act("undo")}>Cambiar mi elección</button>}
           {view.canClaim && <button type="button" className="btn btn-gold" onClick={() => act("claim")}>Reclamar la victoria</button>}
           <button type="button" className="btn btn-danger" onClick={() => { if (window.confirm("¿Seguro que quieres rendirte?")) act("forfeit"); }}>Rendirse</button>
         </>}
-        notice={view.canClaim ? <p className="small" style={{ textAlign: "center", color: "var(--yellow)" }}>{view.opponent} lleva más de 3 minutos sin jugar. Puedes reclamar la victoria.</p> : null}
+        notice={!view.canClaim && view.status === "active" && (view.chosen || request?.wait) && idleMin >= 1 ? <p className="small muted" style={{ textAlign: "center" }}>{view.opponent} lleva {idleMin} min sin jugar. A los 3 min podrás reclamar la victoria.</p> : view.canClaim ? <p className="small" style={{ textAlign: "center", color: "var(--yellow)" }}>{view.opponent} lleva más de 3 minutos sin jugar. Puedes reclamar la victoria.</p> : null}
       />
     </>
   );

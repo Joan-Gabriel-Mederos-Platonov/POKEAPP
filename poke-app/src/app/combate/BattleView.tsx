@@ -55,9 +55,9 @@ export function useBattleMusic(seed: string, started: boolean, result: "win" | "
 
 const WEATHER_CLASS: Record<string, string> = { sol: "sun", "sol intenso": "sun", lluvia: "rain", diluvio: "rain", "tormenta de arena": "sand", nieve: "snow", granizo: "snow" };
 
-export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner, spectator, raw = "" }: {
+export function BattleBoard({ state, request, canAct, waitingText, onChoose, finished, footer, notice, fx = null, busy = false, scene = "pradera", runner, spectator, raw = "", onTimeout }: {
   state: BState; request: Request | null; canAct: boolean; waitingText: string; onChoose: (c: string) => void;
-  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner; spectator?: boolean; raw?: string;
+  finished?: React.ReactNode; footer?: React.ReactNode; notice?: React.ReactNode; fx?: Fx | null; busy?: boolean; scene?: string; runner?: FxRunner; spectator?: boolean; raw?: string; /** Si se da, aparece el temporizador opcional de turno (60 s) y esto se llama al agotarse. */ onTimeout?: () => void;
 }) {
   const sceneInfo = SCENES.find((x) => x.id === scene) ?? SCENES[0];
   const [gimmick, setGimmick] = useState<Gimmick>("");
@@ -78,6 +78,20 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
   const p2Fainted = Object.values(state.mons.p2).filter((m) => m.fainted).length;
   const p2Seen = Object.keys(state.mons.p2).length;
   const act = canAct && !busy && !!req && !req.wait;
+  const [timerOn, setTimerOn] = useState(false);
+  const [left, setLeft] = useState(60);
+  const turnKey = `${req?.rqid ?? ""}:${state.turn}:${state.log.length}`;
+  useEffect(() => {
+    if (!timerOn || !act || !onTimeout) return;
+    setLeft(60);
+    const i = setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => clearInterval(i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timerOn, act, turnKey]);
+  const fired = useRef("");
+  useEffect(() => {
+    if (timerOn && act && left <= 0 && fired.current !== turnKey) { fired.current = turnKey; onTimeout?.(); }
+  }, [left, timerOn, act, turnKey, onTimeout]);
   const forceSwitch = !!req?.forceSwitch?.[0];
   const preview = !!req?.teamPreview;
   const trapped = !!(activeReq?.trapped || activeReq?.maybeTrapped);
@@ -109,6 +123,11 @@ export function BattleBoard({ state, request, canAct, waitingText, onChoose, fin
         {finished ? <>{finished}<ExportTools state={state} raw={raw} /></> : (
           <>
             {state.error && <p className="small" style={{ color: "var(--danger)", marginTop: 0 }}>No se puede hacer eso: {state.error}</p>}
+            {onTimeout && !finished && (
+              <label className="small muted b-teracheck" style={{ marginTop: 0 }}>
+                <input type="checkbox" checked={timerOn} onChange={(e) => setTimerOn(e.target.checked)} /> Temporizador de 60 s por turno{timerOn && act ? <b style={{ color: left <= 10 ? "var(--danger)" : "var(--text)" }}> · {Math.max(0, left)} s</b> : null}
+              </label>
+            )}
             {!act && <p className="small muted" style={{ marginTop: 0 }}>{busy && canAct ? "Turno en curso…" : waitingText}</p>}
             {preview && state.preview.length > 0 && (
               <>
@@ -202,6 +221,7 @@ export default function BattleView({ setup, playerName, difficulty, sceneId, onF
       state={state} raw={log} request={state.request} canAct={!sent && state.winner === null && !loading} fx={fx} busy={busy} scene={scene} runner={runner}
       waitingText={loading ? "Cargando el motor de combate…" : sent ? "Esperando a la IA…" : "Esperando…"}
       onChoose={(c) => { setSent(true); engine.current?.choose(c); }}
+      onTimeout={() => { setSent(true); engine.current?.choose("default"); }}
       notice={loading ? <p className="muted small b-chip" style={{ textAlign: "center", position: "relative" }}>Cargando el motor de combate…</p> : null}
       finished={done ? (
         <div style={{ textAlign: "center" }}>
