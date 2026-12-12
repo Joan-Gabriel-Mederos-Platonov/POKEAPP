@@ -1642,3 +1642,9 @@ a.card:hover, .card.pick:hover, .challenge-card:hover, .hack-card:hover { border
 .b-line.effect { padding-left: 10px; border-left: 2px solid var(--border); }
 .b-line.win { font-weight: 800; color: var(--yellow); margin-top: 10px; text-align: center; }
 .b-export { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+
+/* Favoritos del perfil: rejilla centrada y del ancho del modal */
+.fav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; margin: 0 auto 14px; }
+.fav-slot { min-width: 0; padding: 8px; min-height: 96px; text-align: center; background: var(--panel-2) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fav-slot .small { max-width: 100%; }
+@media (max-width: 380px) { .fav-grid { gap: 6px; } }
