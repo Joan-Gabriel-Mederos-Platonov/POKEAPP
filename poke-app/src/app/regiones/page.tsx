@@ -3,7 +3,7 @@ import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
 import { REGIONS } from "@/lib/regions";
 import { regionalCount } from "@/lib/regions-server";
-import RegionMap from "@/components/RegionMap";
+import RegionCardMap from "@/components/RegionCardMap";
 
 export const metadata: Metadata = { title: "Regiones" };
 
@@ -14,7 +14,7 @@ export default function RegionsPage() {
       <div className="cards">
         {REGIONS.map((r) => (
           <Link key={r.slug} href={`/regiones/${r.slug}`} className="card region-card" style={{ "--r1": r.color, "--r2": r.color2 } as React.CSSProperties}>
-            <RegionMap region={r} mini />
+            <RegionCardMap region={r} />
             <div className="region-card-body">
               <div className="label" style={{ fontSize: ".66rem" }}>{r.gen}ª generación</div>
               <h3>{r.name}</h3>

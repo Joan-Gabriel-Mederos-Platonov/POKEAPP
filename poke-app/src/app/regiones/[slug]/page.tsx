@@ -5,7 +5,7 @@ import { REGIONS, getRegion } from "@/lib/regions";
 import { pokemonById, regionalDex } from "@/lib/regions-server";
 import { TYPE_COLOR, artworkUrl, spriteUrl, type TypeId } from "@/lib/pokemon";
 import TypeBadge from "@/components/TypeBadge";
-import RegionMap from "@/components/RegionMap";
+import RegionRealMap from "@/components/RegionRealMap";
 import RegionalDex from "@/components/RegionalDex";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -71,15 +71,7 @@ export default async function RegionPage({ params }: Params) {
       <div className="grid region-top">
         <section className="panel panel-pad">
           <h2 className="section-title">Mapa</h2>
-          <RegionMap region={r} />
-          <div className="rm-legend small muted">
-            <span><i className="lg gym" /> {r.gymsTitle.split(" (")[0]}</span>
-            <span><i className="lg town" /> Pueblo o ciudad</span>
-            <span><i className="lg place" /> Lugar destacado</span>
-            <span><i className="lg league" /> Liga</span>
-            <span><i className="lg sea" /> Ruta por mar</span>
-          </div>
-          <p className="small muted" style={{ margin: "8px 0 0" }}>Esquema de cómo se conectan los lugares principales; no es el mapa oficial a escala.</p>
+          <RegionRealMap region={r} />
         </section>
         <section className="panel panel-pad">
           <h2 className="section-title">Datos curiosos</h2>
