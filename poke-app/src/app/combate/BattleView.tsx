@@ -1,0 +1,177 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { startBattle, type BattleSetup, type Difficulty, type Engine } from "@/lib/battle/engine";
+import { initialState, reduce, STATUS_SHORT, type BMon, type BState, type Side } from "@/lib/battle/protocol";
+import { TYPE_COLOR, TYPE_NAME, spriteUrl, type TypeId } from "@/lib/pokemon";
+import { dexIdFromSd, itemName, moveName, moveType, abilityName, toId } from "@/lib/teams";
+
+const hpColor = (p: number) => (p > 50 ? "var(--ok)" : p > 20 ? "#e9b100" : "var(--danger)");
+const typeName = (t: string) => (t === "stellar" ? "Astral" : TYPE_NAME[t as TypeId] ?? t);
+const typeColor = (t: string) => (t === "stellar" ? "#5b8bd6" : TYPE_COLOR[t as TypeId] ?? "#888");
+const BOOST_SHORT: Record<string, string> = { atk: "Atq", def: "Def", spa: "AtE", spd: "DfE", spe: "Vel", accuracy: "Pre", evasion: "Eva" };
+
+function MonCard({ m, side, exact }: { m: BMon | null; side: Side; exact?: { hp: number; maxhp: number } }) {
+  if (!m) return <div className={`b-mon ${side}`} />;
+  const pct = Math.max(0, Math.round((m.hp / m.maxhp) * 100));
+  return (
+    <div className={`b-mon ${side} ${m.fainted ? "fnt" : ""}`}>
+      <div className="b-info">
+        <div className="b-name"><b>{m.name}</b> <span className="muted small">Nv. {m.level}</span></div>
+        <div className="b-hp"><div style={{ width: `${pct}%`, background: hpColor(pct) }} /></div>
+        <div className="small" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="mono">{exact ? `${exact.hp}/${exact.maxhp}` : `${pct} %`}</span>
+          {m.status && <span className={`b-status ${m.status}`}>{STATUS_SHORT[m.status] ?? m.status}</span>}
+          {m.tera && <span className="b-tera" style={{ background: typeColor(m.tera) }}>Tera {typeName(m.tera)}</span>}
+          {Object.entries(m.boosts).filter(([, v]) => v).map(([k, v]) => <span key={k} className={`b-boost ${v > 0 ? "up" : "down"}`}>{BOOST_SHORT[k] ?? k} {v > 0 ? "+" : ""}{v}</span>)}
+        </div>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="b-sprite" src={spriteUrl(m.dexId || 0)} alt={m.species} width={96} height={96} />
+    </div>
+  );
+}
+
+export default function BattleView({ setup, playerName, difficulty, onExit, onRematch }: {
+  setup: BattleSetup; playerName: string; difficulty: Difficulty; onExit: () => void; onRematch: () => void;
+}) {
+  const [state, setState] = useState<BState>(initialState);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [tera, setTera] = useState(false);
+  const [sent, setSent] = useState(false);
+  const engine = useRef<Engine | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    startBattle(setup, playerName, difficulty, (chunk) => {
+      if (!alive) return;
+      setState((s) => reduce(s, chunk));
+      if (chunk.includes("|request|") || chunk.includes("|error|")) setSent(false);
+    }).then((e) => { if (alive) { engine.current = e; setLoading(false); } else e.stop(); })
+      .catch((e) => { console.error(e); if (alive) { setFailed(true); setLoading(false); } });
+    return () => { alive = false; engine.current?.stop(); };
+  }, [setup, playerName, difficulty]);
+
+  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [state.log.length]);
+
+  const choose = (c: string) => { setSent(true); setTera(false); engine.current?.choose(c); };
+  const req = state.request;
+  const p1 = state.active.p1 ? state.mons.p1[state.active.p1] : null;
+  const p2 = state.active.p2 ? state.mons.p2[state.active.p2] : null;
+  const mySide = req?.side?.pokemon as { ident: string; details: string; condition: string; active: boolean; item: string; baseAbility: string; teraType: string; moves: string[] }[] | undefined;
+  const activeReq = req?.active?.[0];
+  const exact = (() => {
+    const me = mySide?.find((p) => p.active);
+    if (!me) return undefined;
+    const [hp, max] = me.condition.split(" ")[0].split("/").map(Number);
+    return max ? { hp, maxhp: max } : undefined;
+  })();
+  const p2Fainted = Object.values(state.mons.p2).filter((m) => m.fainted).length;
+  const p2Seen = Object.keys(state.mons.p2).length;
+  const canAct = !!req && !req.wait && !sent && state.winner === null;
+  const forceSwitch = !!req?.forceSwitch?.[0];
+  const preview = !!req?.teamPreview;
+  const trapped = !!(activeReq?.trapped || activeReq?.maybeTrapped);
+
+  if (failed) return <section className="panel panel-pad"><p>No se ha podido empezar el combate.</p><button type="button" className="btn" onClick={onExit}>Volver</button></section>;
+
+  return (
+    <div className="battle">
+      <section className="panel b-field">
+        <div className="b-top">
+          <span className="small"><b>{state.names.p2 || "IA"}</b> <span className="b-balls">{Array.from({ length: state.teamSize.p2 }, (_, i) => <i key={i} className={i < p2Fainted ? "fnt" : i < p2Seen ? "seen" : ""} />)}</span></span>
+          <span className="small muted">{state.turn ? `Turno ${state.turn}` : ""}{state.weather ? ` · ${state.weather}` : ""}</span>
+        </div>
+        <MonCard m={p2} side="p2" />
+        <MonCard m={p1} side="p1" exact={exact} />
+        {(state.hazards.p1.length > 0 || state.hazards.p2.length > 0) && (
+          <div className="small muted b-hazards">
+            {state.hazards.p2.length > 0 && <span>Lado rival: {state.hazards.p2.map((h) => moveName(h)).join(", ")}</span>}
+            {state.hazards.p1.length > 0 && <span>Tu lado: {state.hazards.p1.map((h) => moveName(h)).join(", ")}</span>}
+          </div>
+        )}
+        {loading && <p className="muted small" style={{ textAlign: "center" }}>Cargando el motor de combate…</p>}
+      </section>
+
+      <section className="panel panel-pad b-controls">
+        {state.winner !== null ? (
+          <div style={{ textAlign: "center" }}>
+            <h2 style={{ margin: "4px 0 6px" }}>{state.winner === playerName ? "¡Has ganado! 🎉" : state.winner === "" ? "Empate" : "Ha ganado la IA"}</h2>
+            <p className="small muted">Combate terminado en {state.turn} turnos.</p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+              <button type="button" className="btn btn-gold" onClick={onRematch}>Revancha</button>
+              <button type="button" className="btn" onClick={onExit}>Cambiar de equipo</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {state.error && <p className="small" style={{ color: "var(--danger)", marginTop: 0 }}>No se puede hacer eso: {state.error}</p>}
+            {!canAct && !loading && <p className="small muted" style={{ marginTop: 0 }}>{sent ? "Esperando a la IA…" : "Esperando…"}</p>}
+            {preview && state.preview.length > 0 && (
+              <>
+                <div className="label" style={{ marginBottom: 8 }}>Equipo de la IA</div>
+                <div className="pick-sprites" style={{ marginBottom: 6 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {state.preview.map((sp, i) => <img key={i} src={spriteUrl(dexIdFromSd(sp))} alt={sp} title={sp} width={56} height={56} />)}
+                </div>
+              </>
+            )}
+            {canAct && !forceSwitch && !preview && activeReq && (
+              <>
+                <div className="label" style={{ marginBottom: 8 }}>Ataques</div>
+                <div className="b-moves">
+                  {activeReq.moves.map((m: { id: string; move: string; pp: number; maxpp: number; disabled?: boolean }, i: number) => {
+                    const t = moveType(toId(m.id));
+                    return (
+                      <button key={i} type="button" className="b-move" style={{ "--mt": typeColor(t) } as React.CSSProperties} disabled={!!m.disabled || m.pp === 0} onClick={() => choose(`move ${i + 1}${tera ? " terastallize" : ""}`)}>
+                        <b>{moveName(toId(m.id))}</b>
+                        <span>{typeName(t)}{m.maxpp ? ` · PP ${m.pp}/${m.maxpp}` : ""}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeReq.canTerastallize && (
+                  <label className="b-teracheck small">
+                    <input type="checkbox" checked={tera} onChange={(e) => setTera(e.target.checked)} /> Teracristalizar al tipo <b style={{ color: typeColor(toId(activeReq.canTerastallize)) }}>{typeName(toId(activeReq.canTerastallize))}</b>
+                  </label>
+                )}
+              </>
+            )}
+            {canAct && mySide && (
+              <>
+                <div className="label" style={{ margin: "14px 0 8px" }}>{preview ? "Elige quién sale primero" : forceSwitch ? "Elige quién sale" : trapped ? "No puedes cambiar" : "Cambiar"}</div>
+                <div className="b-switch">
+                  {mySide.map((p, i) => {
+                    const fnt = p.condition.endsWith(" fnt");
+                    const [hp, max] = p.condition.split(" ")[0].split("/").map(Number);
+                    const name = p.ident.replace(/^p1: /, "");
+                    return (
+                      <button key={i} type="button" className="b-sw" disabled={!preview && (p.active || fnt || (trapped && !forceSwitch))} onClick={() => choose(preview ? `team ${i + 1}` : `switch ${i + 1}`)}
+                        title={`${name} · ${abilityName(toId(p.baseAbility))}${p.item ? ` · ${itemName(p.item)}` : ""}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={spriteUrl(dexIdFromSd(p.details.split(", ")[0]))} alt="" width={48} height={48} />
+                        <span className="b-sw-name">{name}</span>
+                        <span className="b-sw-hp"><i style={{ width: `${fnt ? 0 : Math.round((hp / max) * 100)}%`, background: hpColor((hp / max) * 100) }} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+              <button type="button" className="btn btn-danger" onClick={onExit}>Rendirse</button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="panel panel-pad b-log-wrap">
+        <h2 className="section-title">Registro</h2>
+        <div className="b-log" ref={logRef}>
+          {state.log.map((l, i) => <div key={i} className={`b-line ${l.kind ?? ""}`}>{l.text}</div>)}
+        </div>
+      </section>
+    </div>
+  );
+}

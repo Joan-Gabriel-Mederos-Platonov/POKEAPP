@@ -1,0 +1,181 @@
+// Poke KBT · src/lib/battle/protocol.ts
+// Lee los mensajes del motor de Showdown (protocolo de texto) y los convierte en estado de pantalla y registro en español.
+import { abilityName, dexIdFromSd, itemName, moveName, toId } from "@/lib/teams";
+import { TYPE_NAME, type TypeId } from "@/lib/pokemon";
+
+export type Side = "p1" | "p2";
+export type BMon = { key: string; name: string; species: string; dexId: number; level: number; hp: number; maxhp: number; status: string; fainted: boolean; tera: string; boosts: Record<string, number>; shiny: boolean };
+export type LogLine = { text: string; kind?: "turn" | "good" | "bad" | "info" };
+export type BState = {
+  active: Record<Side, string | null>;
+  mons: Record<Side, Record<string, BMon>>;
+  names: Record<Side, string>;
+  teamSize: Record<Side, number>;
+  turn: number;
+  weather: string;
+  hazards: Record<Side, string[]>;
+  log: LogLine[];
+  winner: string | null;
+  request: Request | null;
+  error: string;
+  preview: string[];
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Request = any;
+
+export const initialState = (): BState => ({
+  active: { p1: null, p2: null }, mons: { p1: {}, p2: {} }, names: { p1: "", p2: "" }, teamSize: { p1: 6, p2: 6 },
+  turn: 0, weather: "", hazards: { p1: [], p2: [] }, log: [], winner: null, request: null, error: "", preview: [],
+});
+
+const STATUS: Record<string, string> = { brn: "quemado", par: "paralizado", slp: "dormido", frz: "congelado", psn: "envenenado", tox: "gravemente envenenado" };
+export const STATUS_SHORT: Record<string, string> = { brn: "QUE", par: "PAR", slp: "DOR", frz: "CON", psn: "ENV", tox: "TÓX" };
+const STAT: Record<string, string> = { atk: "Ataque", def: "Defensa", spa: "Ataque Especial", spd: "Defensa Especial", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
+const WEATHER: Record<string, [string, string]> = {
+  SunnyDay: ["¡El sol pega fuerte!", "sol"], DesolateLand: ["¡El sol es abrasador!", "sol intenso"],
+  RainDance: ["¡Ha empezado a llover!", "lluvia"], PrimordialSea: ["¡Llueve a cántaros!", "diluvio"],
+  Sandstorm: ["¡Se ha levantado una tormenta de arena!", "tormenta de arena"], Snow: ["¡Ha empezado a nevar!", "nieve"],
+  Hail: ["¡Ha empezado a granizar!", "granizo"], DeltaStream: ["¡Sopla un viento misterioso!", "turbulencias"],
+};
+const HAZARD: Record<string, string> = { stealthrock: "Trampa Rocas", spikes: "Púas", toxicspikes: "Púas Tóxicas", stickyweb: "Red Viscosa", reflect: "Reflejo", lightscreen: "Pantalla de Luz", auroraveil: "Velo Aurora", tailwind: "Viento Afín" };
+
+function parseIdent(id: string): { side: Side; name: string } {
+  const m = /^(p[12])[a-z]?: ?(.*)$/.exec(id.trim());
+  return { side: (m?.[1] ?? "p1") as Side, name: m?.[2] ?? id };
+}
+function parseCondition(c: string) {
+  const [hpPart, status = ""] = c.trim().split(" ");
+  if (hpPart === "0" || status === "fnt") return { hp: 0, maxhp: 100, status: "", fainted: true };
+  const [hp, max] = hpPart.split("/").map(Number);
+  return { hp: hp || 0, maxhp: max || 100, status, fainted: false };
+}
+/** "[from] item: Life Orb" → "Vidasfera" */
+function fromText(s?: string) {
+  if (!s) return "";
+  const v = s.replace(/^\[from\]\s*/, "");
+  if (v.startsWith("item:")) return itemName(toId(v.slice(5)));
+  if (v.startsWith("ability:")) return abilityName(toId(v.slice(8)));
+  if (v.startsWith("move:")) return moveName(toId(v.slice(5)));
+  const id = toId(v);
+  return { psn: "el veneno", tox: "el veneno", brn: "la quemadura", stealthrock: "Trampa Rocas", spikes: "las Púas", sandstorm: "la tormenta de arena", hail: "el granizo", recoil: "el retroceso", confusion: "la confusión", leechseed: "Drenadoras" }[id] ?? (HAZARD[id] ?? moveName(id));
+}
+
+export function reduce(state: BState, chunk: string): BState {
+  const s: BState = { ...state, mons: { p1: { ...state.mons.p1 }, p2: { ...state.mons.p2 } }, log: [...state.log], active: { ...state.active }, hazards: { p1: [...state.hazards.p1], p2: [...state.hazards.p2] } };
+  const add = (text: string, kind?: LogLine["kind"]) => s.log.push({ text, kind });
+  const who = (ident: string) => {
+    const { side, name } = parseIdent(ident);
+    return side === "p1" ? name : `el ${name} rival`;
+  };
+  const de = (ident: string) => { const w = who(ident); return w.startsWith("el ") ? `del ${w.slice(3)}` : `de ${w}`; };
+  const al = (ident: string) => { const w = who(ident); return w.startsWith("el ") ? `al ${w.slice(3)}` : `a ${w}`; };
+  const Who = (ident: string) => { const w = who(ident); return w.charAt(0).toUpperCase() + w.slice(1); };
+  const mon = (ident: string): BMon | undefined => { const { side, name } = parseIdent(ident); return s.mons[side][name]; };
+  const setMon = (ident: string, patch: Partial<BMon>) => {
+    const { side, name } = parseIdent(ident);
+    const cur = s.mons[side][name];
+    if (cur) s.mons[side][name] = { ...cur, ...patch };
+  };
+
+  for (const line of chunk.split("\n")) {
+    if (!line.startsWith("|")) continue;
+    const parts = line.slice(1).split("|");
+    const [cmd, a = "", b = "", c = ""] = parts;
+    const tags = parts.filter((p) => p.startsWith("["));
+    const from = tags.find((t) => t.startsWith("[from]"));
+    switch (cmd) {
+      case "request": {
+        s.request = a ? JSON.parse(a) : null;
+        s.error = "";
+        break;
+      }
+      case "error": s.error = a.replace(/^\[[^\]]+\]\s*/, ""); break;
+      case "player": if (a === "p1" || a === "p2") s.names[a] = b; break;
+      case "poke": if (a === "p2") s.preview = [...s.preview, b.split(", ")[0]]; break;
+      case "teampreview": add("Vista previa de los equipos: elige quién sale primero.", "info"); break;
+      case "teamsize": if (a === "p1" || a === "p2") s.teamSize[a] = Number(b) || 6; break;
+      case "turn": s.turn = Number(a); add(`Turno ${a}`, "turn"); break;
+      case "switch": case "drag": case "replace": {
+        const { side, name } = parseIdent(a);
+        const [species, ...det] = b.split(", ");
+        const level = Number(det.find((d) => /^L\d+$/.test(d))?.slice(1) ?? 100);
+        const cond = parseCondition(c);
+        const prev = s.mons[side][name];
+        s.mons[side][name] = { key: name, name, species, dexId: dexIdFromSd(species), level, hp: cond.hp, maxhp: cond.maxhp, status: cond.status, fainted: cond.fainted, tera: prev?.tera ?? "", boosts: {}, shiny: det.includes("shiny") };
+        const old = s.active[side];
+        if (old && old !== name && s.mons[side][old]) s.mons[side][old] = { ...s.mons[side][old], boosts: {} };
+        s.active[side] = name;
+        if (cmd === "drag") add(`¡${Who(a)} ha sido arrastrado al combate!`);
+        else if (cmd === "switch") add(side === "p1" ? `¡Adelante, ${name}!` : `${s.names.p2 || "El rival"} saca a ${name}.`);
+        break;
+      }
+      case "detailschange": { const [species] = b.split(", "); setMon(a, { species, dexId: dexIdFromSd(species) }); break; }
+      case "move": {
+        add(`${Who(a)} usó ${moveName(toId(b))}.`);
+        break;
+      }
+      case "-damage": case "-heal": case "-sethp": {
+        const m = mon(a);
+        const cond = parseCondition(b);
+        if (m) {
+          const before = Math.round((m.hp / m.maxhp) * 100);
+          const after = Math.round((cond.hp / cond.maxhp) * 100);
+          setMon(a, { hp: cond.hp, maxhp: cond.maxhp, status: cond.fainted ? "" : cond.status, fainted: cond.fainted });
+          const diff = Math.abs(before - after);
+          if (cmd === "-damage") add(`${Who(a)} perdió un ${diff} % de vida${from ? ` por ${fromText(from)}` : ""}.`, a.startsWith("p1") ? "bad" : "good");
+          else if (cmd === "-heal") add(`${Who(a)} recuperó vida${from ? ` gracias a ${fromText(from)}` : ""}.`, a.startsWith("p1") ? "good" : "bad");
+        }
+        break;
+      }
+      case "faint": setMon(a, { hp: 0, fainted: true, status: "" }); add(`¡${Who(a)} se ha debilitado!`, a.startsWith("p1") ? "bad" : "good"); break;
+      case "-supereffective": add("¡Es muy eficaz!"); break;
+      case "-resisted": add("No es muy eficaz…"); break;
+      case "-immune": add(`No afecta ${al(a)}…`); break;
+      case "-crit": add("¡Un golpe crítico!"); break;
+      case "-miss": add(`¡${Who(a)} ha fallado!`); break;
+      case "-fail": add("¡Pero ha fallado!"); break;
+      case "-status": setMon(a, { status: b }); add(`¡${Who(a)} está ${STATUS[b] ?? b}!`); break;
+      case "-curestatus": setMon(a, { status: "" }); add(`${Who(a)} ya no está ${STATUS[b] ?? "afectado"}.`); break;
+      case "-boost": case "-unboost": {
+        const m = mon(a); const n = Number(c) || 0;
+        if (m) setMon(a, { boosts: { ...m.boosts, [b]: Math.max(-6, Math.min(6, (m.boosts[b] ?? 0) + (cmd === "-boost" ? n : -n))) } });
+        if (n) add(`${cmd === "-boost" ? "¡Sube" : "¡Baja"}${n > 1 ? " mucho" : ""} ${STAT[b] === "Precisión" || STAT[b] === "Evasión" || STAT[b] === "Velocidad" || STAT[b] === "Defensa" || STAT[b] === "Defensa Especial" ? "la" : "el"} ${STAT[b] ?? b} ${de(a)}!`);
+        break;
+      }
+      case "-clearallboost": for (const side of ["p1", "p2"] as Side[]) for (const k of Object.keys(s.mons[side])) s.mons[side][k] = { ...s.mons[side][k], boosts: {} }; add("Se han anulado todos los cambios de características."); break;
+      case "-terastallize": setMon(a, { tera: toId(b) }); add(`¡${Who(a)} se ha teracristalizado al tipo ${TYPE_NAME[toId(b) as TypeId] ?? (toId(b) === "stellar" ? "Astral" : b)}!`, "info"); break;
+      case "-weather": {
+        if (a === "none") { if (s.weather) add("El tiempo vuelve a la normalidad."); s.weather = ""; }
+        else if (!tags.includes("[upkeep]")) { add(WEATHER[a]?.[0] ?? a); s.weather = WEATHER[a]?.[1] ?? a; }
+        break;
+      }
+      case "-sidestart": {
+        const side = a.slice(0, 2) as Side; const id = toId(b.replace(/^move: /, ""));
+        if (!s.hazards[side].includes(id)) s.hazards[side].push(id);
+        add(`${HAZARD[id] ?? moveName(id)} en ${side === "p1" ? "tu lado" : "el lado rival"}.`);
+        break;
+      }
+      case "-sideend": { const side = a.slice(0, 2) as Side; const id = toId(b.replace(/^move: /, "")); s.hazards[side] = s.hazards[side].filter((h) => h !== id); add(`${HAZARD[id] ?? moveName(id)} ha desaparecido de ${side === "p1" ? "tu lado" : "el lado rival"}.`); break; }
+      case "cant": {
+        const r = toId(b);
+        const why = { par: "está paralizado y no se puede mover", slp: "está dormido", frz: "está congelado", flinch: "se ha amedrentado", recharge: "tiene que recargar" }[r] ?? "no puede moverse";
+        add(`¡${Who(a)} ${why}!`);
+        break;
+      }
+      case "-ability": add(`${abilityName(toId(b))} ${de(a)}.`, "info"); break;
+      case "-enditem": add(from?.includes("Knock Off") || tags.some((t) => t.includes("Knock Off")) ? `¡${Who(a)} ha perdido su ${itemName(toId(b))}!` : `${Who(a)} ha usado su ${itemName(toId(b))}.`); break;
+      case "-item": add(`${Who(a)} tiene ${itemName(toId(b))}.`); break;
+      case "-start": {
+        const id = toId(b.replace(/^move: /, ""));
+        if (id === "confusion") add(`¡${Who(a)} está confuso!`);
+        else if (id === "substitute") add(`¡${Who(a)} ha creado un sustituto!`);
+        else if (id === "leechseed") add(`¡${Who(a)} ha sido infectado por Drenadoras!`);
+        break;
+      }
+      case "-activate": if (toId(b).includes("protect")) add(`¡${Who(a)} se ha protegido!`); break;
+      case "win": s.winner = a; s.request = null; add(`¡${a} gana el combate!`, "turn"); break;
+      case "tie": s.winner = ""; s.request = null; add("¡Empate!", "turn"); break;
+    }
+  }
+  return s;
+}
