@@ -84,3 +84,5 @@ Las dos con la cabecera `Authorization: Bearer <CRON_SECRET>`. Tienen candado (n
 - En el móvil: abre la web → menú del navegador → **Añadir a pantalla de inicio**. En el ordenador (Chrome/Edge): Más → **Instalar app**, o el icono de instalar en la barra de direcciones.
 - El service worker (`poke-app/public/sw.js`) nunca guarda `/api/`, `/admin` ni `/acceso`, ni las páginas (tienen datos de miembros). Guarda los archivos de la web y hasta 600 sprites. Sin conexión muestra `offline.html`.
 - Si cambias `sw.js`, sube `VERSION` para que los navegadores borren lo guardado antes.
+
+<!-- Redespliegue de producción: 14-dic-2026 -->
